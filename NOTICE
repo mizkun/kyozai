@@ -1,0 +1,34 @@
+kyozai
+Copyright 2026 Kyohei Mizutani (https://github.com/mizkun)
+
+This product includes software developed by Kyohei Mizutani.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+--------------------------------------------------------------------
+同梱している第三者ソフトウェア
+--------------------------------------------------------------------
+
+KaTeX 0.17.0 — vendor/katex/
+  Copyright (c) 2013-2020 Khan Academy and other contributors
+  The MIT License. 全文は vendor/katex/LICENSE を参照。
+  https://github.com/KaTeX/KaTeX
+
+--------------------------------------------------------------------
+外部から読み込むもの(再配布はしていない)
+--------------------------------------------------------------------
+
+Google Fonts (M PLUS Rounded 1c / BIZ UDPGothic / Shippori Mincho)
+  fonts.googleapis.com から読み込む。SIL Open Font License 1.1。
+  オフライン環境で使う場合はフォントを同梱し、OFLの表示を追加すること。
+
+Firebase JavaScript SDK
+  auth.provider が 'firebase' のときだけ gstatic.com から読み込む。
+  Apache License 2.0。同梱はしていない。
+
+--------------------------------------------------------------------
+サンプル教材(content/)について
+--------------------------------------------------------------------
+
+content/ に入っている教材は形式を示すためのサンプルです。
+記載されている事実・数字・出典はそれぞれの `asOf` 時点のものであり、
+最新であることを保証しません。自分の教材に差し替えて使ってください。

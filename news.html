@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#047857">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<title data-page="最新ニュース">最新ニュース — AIの教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ds.css">
+<script src="site.config.js"></script>
+<script src="js/brand.js"></script>
+<style>
+  .news-wrap { max-width: 960px; --news-side: 300px; --news-gap: 34px; }
+  .issue-head { margin: 0 0 20px; }
+  .issue-head h1 { font-size: clamp(22px, 2.6vw, 34px); line-height: 1.35; letter-spacing: 0; }
+  .issue-head .week { color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 7px; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .news-top { display: grid; grid-template-columns: minmax(0, 1fr) var(--news-side); gap: var(--news-gap); align-items: start; margin-bottom: 34px; }
+  .news-audio { padding: 18px 20px; }
+  .news-audio h2 { font-size: 15px; margin-bottom: 12px; }
+  .issue-nav { display: grid; gap: 8px; }
+  .issue-nav a { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; padding: 13px 2px; border-top: 1px solid var(--line); }
+  .issue-nav a:last-child { border-bottom: 1px solid var(--line); }
+  .issue-nav small { color: var(--faint); font-size: 11px; font-weight: 700; }
+  .issue-nav b { font-size: 14px; line-height: 1.5; }
+  .issue-nav span { color: var(--brand); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .news-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--news-side); gap: var(--news-gap); align-items: start; }
+  .article { background: #FFFDF8; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(24px, 4vw, 44px); margin-bottom: 24px; }
+  .article .meta { color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 8px; }
+  .article h2 { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.5; margin-bottom: 12px; }
+  .article .summary { color: var(--sub); font-size: 14px; line-height: 1.9; padding-bottom: 20px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+  .terms { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+  .terms a { color: var(--brand); background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 6px 11px; }
+  .section { margin: 28px 0 0; }
+  .section h3 { font-size: 19px; line-height: 1.55; margin-bottom: 10px; }
+  .section p { color: #2A2A2F; font-size: 15.5px; line-height: 1.95; margin: 1em 0; }
+  .term-link { color: var(--brand); font-family: var(--font); font-size: .88em; font-weight: 700; border-bottom: 1px solid rgba(4, 120, 87, .34); text-underline-offset: 3px; }
+  .premise { margin-top: 26px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .premise a { color: inherit; display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 12px 0; border-top: 1px solid #F3F2F0; }
+  .premise a:first-child { border-top: 0; }
+  .premise b { font-size: 13.5px; line-height: 1.45; }
+  .side { position: sticky; top: 74px; display: grid; gap: 18px; }
+  .side h2 { font-size: 14px; margin-bottom: 10px; }
+  .side-list { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .side-list a { color: inherit; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 11px 0; border-top: 1px solid #F3F2F0; font-size: 13px; line-height: 1.45; }
+  .side-list a:first-child { border-top: 0; }
+  .issue-list { border-top: 1px solid var(--line); }
+  .issue-list a { color: inherit; display: block; padding: 11px 0; border-bottom: 1px solid #F3F2F0; font-size: 13px; line-height: 1.5; }
+  .issue-list a b { display: block; }
+  .issue-list a small { display: block; margin-top: 2px; color: var(--faint); font-size: 11px; }
+  .issue-list a.on b { color: var(--brand); }
+  .issue-nav small, .issue-list a small, .article .meta { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .premise a:hover b, .side-list a:hover b { color: var(--brand); }
+  .premise .go, .side-list .go { align-self: center; color: var(--brand); opacity: .62; transition: opacity .15s, transform .15s; }
+  .premise a:hover .go, .side-list a:hover .go { opacity: 1; transform: translateX(2px); }
+  .sources { font-size: 12.5px; color: var(--sub); line-height: 1.7; }
+  .sources ol { padding-left: 1.4em; margin-top: 9px; }
+  .sources li { margin: 5px 0; }
+  .sources a { color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 920px) {
+    .news-top, .news-layout { grid-template-columns: 1fr; }
+    .side { position: static; }
+  }
+  @media (max-width: 680px) {
+    .news-wrap { padding-top: 78px; }
+    .article { padding: 24px 18px; border-radius: 18px; }
+    .section p { font-size: 15.5px; line-height: 2; }
+    .issue-nav a { grid-template-columns: auto 1fr; }
+    .issue-nav span { grid-column: 2; }
+  }
+</style>
+<script>window.AUTH_REQUIRE = 'member';</script>
+<script src="js/auth-decide.js"></script>
+<script src="js/auth-gate.js"></script>
+</head>
+<body class="ds">
+
+<div id="shell-top"></div>
+
+<main class="ds-wrap news-wrap">
+  <header class="issue-head" id="issue-head"></header>
+  <section class="news-top">
+    <nav class="issue-nav" id="issue-nav" aria-label="記事一覧"></nav>
+    <div class="ds-card news-audio">
+      <h2>今週号を聞く</h2>
+      <div id="news-player"></div>
+      <div style="margin-top:12px"><a class="ds-btn t sm" href="podcast.html#news">Podcastで聞く</a></div>
+    </div>
+  </section>
+
+  <section class="news-layout">
+    <div id="articles"></div>
+    <aside class="side">
+      <div class="ds-card">
+        <h2>号一覧</h2>
+        <div class="issue-list" id="issue-list"></div>
+      </div>
+      <div class="ds-card">
+        <h2>今週の前提章</h2>
+        <div class="side-list" id="side-units"></div>
+      </div>
+      <div class="ds-card sources">
+        <b>出典</b>
+        <ol id="sources"></ol>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div id="shell-bottom"></div>
+
+<script>window.DECK = window.DECK || {};</script>
+<script src="content/registry.js"></script>
+<script src="content/news/index.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/learner.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DECK;
+  const L = window.LEARN;
+  const esc = L.esc;
+
+  const shell = L.shell('news');
+  document.getElementById('shell-top').innerHTML = shell.top;
+  document.getElementById('shell-bottom').innerHTML = shell.bottom;
+
+  const issues = D.newsIssues || [];
+  const params = new URLSearchParams(location.search);
+  const issueId = params.get('issue') || D.latestNewsIssue || (issues[0] && issues[0].id) || '';
+  const issue = issues.find((it) => it.id === issueId) || issues[0] || null;
+
+  function weekLabel(week) {
+    const m = String(week || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '最新ニュース';
+    return Number(m[1]) + '年' + Number(m[2]) + '月' + Number(m[3]) + '日週のニュース';
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = resolve;
+      document.head.appendChild(s);
+    });
+  }
+
+  const rxEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function unitName(id) {
+    return (L.regById[id] && L.regById[id].name) || id;
+  }
+  function unitLink(id, label) {
+    return '<a href="textbook.html#ch=' + esc(id) + '"><b>' + esc(label || unitName(id)) + '</b>' + ICON('arrow-r', 'ic go') + '</a>';
+  }
+  function linkedText(text, terms) {
+    let html = esc(text);
+    (terms || []).forEach((term) => {
+      if (!term || !term.label || !term.unitId) return;
+      const label = esc(term.label);
+      html = html.replace(new RegExp(rxEsc(label), 'g'), '<a class="term-link" href="textbook.html#ch=' + esc(term.unitId) + '">' + label + '</a>');
+    });
+    return html;
+  }
+
+  function renderIssueList() {
+    document.getElementById('issue-list').innerHTML = issues.map((it) => {
+      const href = it.id === (D.latestNewsIssue || '') ? 'news.html' : 'news.html?issue=' + encodeURIComponent(it.id);
+      return '<a class="' + (issue && it.id === issue.id ? 'on' : '') + '" href="' + href + '">' +
+        '<b>' + esc(it.title) + '</b><small>' + esc(it.week) + ' 週</small></a>';
+    }).join('');
+  }
+
+  function renderIssueHead() {
+    document.getElementById('issue-head').innerHTML = issue
+      ? '<div class="week">' + esc(issue.week || '') + ' 週</div><h1>' + esc(weekLabel(issue.week)) + '</h1>'
+      : '<h1>最新ニュース</h1>';
+  }
+
+  function renderEpisode(ep) {
+    const articles = ep.articles || [];
+
+    L.audioUI(document.getElementById('news-player'), (issue && issue.audio) || 'out/audio/news/latest.mp3', {
+      title: ep.title || '最新ニュース',
+    });
+    const pod = document.querySelector('.news-audio a');
+    if (pod && issue && issue.podcastHref) pod.href = issue.podcastHref;
+
+    document.getElementById('issue-nav').innerHTML = articles.map((a, i) =>
+      '<a href="#' + esc(a.id) + '"><small>' + String(i + 1).padStart(2, '0') + '</small><b>' +
+      esc(a.title) + '</b><span>' + esc(a.kicker || '') + '</span></a>'
+    ).join('');
+
+    document.getElementById('articles').innerHTML = articles.map((a) => {
+      const terms = (a.terms || []).map((t) =>
+        '<a href="textbook.html#ch=' + esc(t.unitId) + '">' + esc(t.label) + '</a>'
+      ).join('');
+      const sections = (a.sections || []).map((s) =>
+        '<section class="section"><h3>' + esc(s.heading) + '</h3>' +
+        (s.body || []).map((p) => '<p>' + linkedText(p, a.terms) + '</p>').join('') + '</section>'
+      ).join('');
+      const premise = (a.relatedUnits || []).map((id) => unitLink(id)).join('');
+      return '<article class="article" id="' + esc(a.id) + '">' +
+        '<div class="meta">' + esc(a.date || '') + (a.kicker ? ' / ' + esc(a.kicker) : '') + '</div>' +
+        '<h2>' + esc(a.title) + '</h2>' +
+        '<p class="summary">' + esc(a.summary || '') + '</p>' +
+        '<div class="terms">' + terms + '</div>' +
+        sections +
+        '<div class="premise">' + premise + '</div>' +
+        '</article>';
+    }).join('') || '<div class="ds-card">ニュース記事がまだありません</div>';
+
+    const seen = new Set();
+    const units = [];
+    articles.forEach((a) => (a.relatedUnits || []).forEach((id) => {
+      if (!seen.has(id)) { seen.add(id); units.push(id); }
+    }));
+    document.getElementById('side-units').innerHTML = units.map((id) => unitLink(id)).join('');
+    document.getElementById('sources').innerHTML = (ep.sources || []).map((s) =>
+      '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + '</a></li>'
+    ).join('');
+  }
+
+  renderIssueHead();
+  renderIssueList();
+  if (!issue) {
+    document.getElementById('articles').innerHTML = '<div class="ds-card">ニュース記事がまだありません</div>';
+    return;
+  }
+  loadScript(issue.src).then(() => renderEpisode(D.newsEpisode || {}));
+})();
+</script>
+</body>
+</html>

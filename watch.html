@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#047857">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<title data-page="授業">授業 — AIの教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/slides.css">
+<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="site.config.js"></script>
+<script src="js/brand.js"></script>
+</head>
+<body class="admin">
+<script>
+// 視聴モード専用入口。対象指定が無ければ学習ホームへ(管理UIをここから見せない)
+if (!/^#watch=/.test(location.hash)) location.replace('./');
+window.WATCH_ONLY = true;
+window.AUTH_REQUIRE = 'member';
+window.NO_MINI = true; // 視聴中はミニプレイヤーを出さない
+</script>
+<script src="js/auth-decide.js"></script>
+<script src="js/auth-gate.js"></script>
+
+<div id="app"></div>
+
+<script>
+window.DECK = {
+  registry: [], genres: [], slides: {}, scripts: {},
+  defineSlides: function (id, slides) { this.slides[id] = slides; },
+  defineScripts: function (id, map) { this.scripts[id] = map; },
+};
+</script>
+
+<!-- 全体構造(全モジュールのメタ)と共有データ -->
+<script src="content/registry.js"></script>
+<script src="content/shared.js"></script>
+
+<!-- 音声解説スクリプト -->
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/learner.js"></script>
+<script src="js/deck-spec.js"></script>
+<script src="js/content-load.js"></script>
+<script src="js/app.js"></script>
+<!-- registryの全ユニットを読み込んでから起動する(教材が増えてもここは変えない) -->
+<script>CONTENT.loadAll().then(APP_BOOT);</script>
+</body>
+</html>

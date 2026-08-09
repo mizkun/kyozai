@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIの教科書</title>
+<!-- /lecture|text|podcast/<guid> の受け口(firebase.jsonのrewrites)。
+     パスを解釈して各ページのハッシュ形式へ即時遷移する -->
+<script src="/js/deck-spec.js"></script>
+</head>
+<body>
+<script>
+var t = window.DECKSPEC && window.DECKSPEC.parseGoPath(location.pathname);
+location.replace(t ? '/' + t : '/');
+</script>
+</body>
+</html>

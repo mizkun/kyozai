@@ -1,0 +1,268 @@
+/* ============================================================
+   スライド見た目(全モジュール一括管理)
+   ai-mastery-map slides/slide.css を講義ライブラリ用に移植。
+   原則: 1スライド = 1メッセージ = 1コンポーネント + 下部の一言
+   色は 黒・グレー系 + var(--accent) のみ。最小フォント19px
+   骨格: タイトル → バー → メッセージ(1行) → 本体(固定枠) → 一言(1行)
+   ============================================================ */
+
+body.present { background: #1c1e22; overflow: hidden; }
+
+/* ---- ビューポート ---- */
+#stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#deck { width: 1280px; height: 720px; position: relative; transform-origin: center center;
+  flex: none; /* #stageのflexに潰されない(狭い画面で1280pxを保ち、fit()のscaleだけで縮める) */
+  background: #fff; overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,.45); }
+#blackout { position: fixed; inset: 0; background: #000; z-index: 40; display: none; }
+#blackout.on { display: block; }
+
+/* ---- 共通骨格 ---- */
+.slide { position: absolute; inset: 0; background: #fff; color: var(--ink);
+  font-family: "BIZ UDPGothic", "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
+  padding: 52px 72px 0; }
+
+.s-title { font-size: 34px; font-weight: 700; line-height: 1.35; }
+.s-bar { width: 64px; height: 5px; background: var(--accent); margin-top: 16px; }
+.s-msg { font-size: 22px; color: var(--sub); line-height: 1.6; margin-top: 16px; max-width: 1136px; }
+
+/* センターの固定枠。全スライドで上端・下端が揃う */
+.s-body { position: absolute; left: 72px; right: 72px; top: 206px; bottom: 150px;
+  display: flex; flex-direction: column; }
+.s-body > * { flex: 1; min-height: 0; }
+
+/* 下部の一言(アクセント・中央・1行・句点なし) */
+.s-point { position: absolute; left: 72px; right: 72px; bottom: 40px; text-align: center; }
+.s-point p { font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1.5; }
+
+/* ---- 表紙 ---- */
+/* デモ差し込みスライド(研修セット作成で任意の位置に挟む) */
+.slide.demo { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 60px 90px; }
+.slide.demo .d-word { font-size: 104px; font-weight: 700; letter-spacing: .18em; text-indent: .18em;
+  line-height: 1.2; animation: fadeUp .4s ease both; }
+.slide.demo .s-bar { margin-top: 22px; }
+.slide.demo .d-cap { margin-top: 34px; font-size: 25px; line-height: 1.8; color: var(--sub);
+  max-width: 900px; animation: fadeUp .4s ease .12s both; }
+
+/* レクチャー全体のタイトルページ: センター寄せ+内側ヘアライン枠。扉(左寄せ)より格上の表紙 */
+.slide.lect { background: var(--accent); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 80px 110px; }
+.slide.lect .lect-frame { position: absolute; inset: 26px; border: 1px solid rgba(255, 255, 255, .45);
+  pointer-events: none; }
+.slide.lect .s-title { color: #fff; font-size: 54px; line-height: 1.45; letter-spacing: .04em;
+  max-width: 960px; }
+.slide.lect .s-bar { background: #fff; opacity: .92; margin: 30px auto 0; }
+.slide.lect .s-lead { color: rgba(255, 255, 255, .88); font-size: 22px; margin-top: 30px;
+  letter-spacing: .12em; text-indent: .12em; }
+
+/* アジェンダページ(内容は流れの扉タイトルから自動生成) */
+.slide.agenda .ag-list { position: absolute; left: 72px; right: 72px; top: 216px; bottom: 84px;
+  display: flex; flex-direction: column; justify-content: flex-start; }
+.slide.agenda .ag-item { display: flex; align-items: baseline; gap: 26px; padding: 17px 6px;
+  border-bottom: 1px solid var(--line); }
+.slide.agenda .ag-n { color: var(--accent); font-weight: 700; font-size: 19px;
+  font-variant-numeric: tabular-nums; letter-spacing: .06em; flex: none; }
+.slide.agenda .ag-t { font-size: 24px; font-weight: 700; line-height: 1.4; }
+.slide.agenda .ag-more { color: var(--faint); font-size: 19px; border-bottom: none; }
+.slide.agenda .ag-list.two { display: block; column-count: 2; column-gap: 64px; }
+.slide.agenda .ag-list.two .ag-item { break-inside: avoid; }
+
+/* 扉スライド(セクション表紙): メインカラー全面+白抜きでユニット表紙と描き分ける */
+.slide.gate { background: var(--accent); }
+.slide.gate .s-kicker { color: rgba(255, 255, 255, .78); }
+.slide.gate .s-title { color: #fff; }
+.slide.gate .s-bar { background: #fff; opacity: .92; }
+.slide.gate .s-lead { color: rgba(255, 255, 255, .88); }
+
+.slide.cover { padding-top: 236px; }
+.cover .s-kicker { font-size: 20px; color: var(--sub); margin-bottom: 18px; }
+.cover .s-title { font-size: 46px; max-width: 700px; }
+.cover .s-lead { font-size: 20px; color: var(--sub); line-height: 1.85; margin-top: 28px; max-width: 640px; }
+.cover .c-net { position: absolute; right: 52px; top: 80px; pointer-events: none; }
+
+/* ============================================================
+   本体コンポーネント(1スライドにつき1種類)
+   ============================================================ */
+/* カード列(2〜3枚) */
+.cards { display: flex; gap: 24px; }
+.card { flex: 1; background: var(--panel); border-radius: 8px; padding: 30px 28px; overflow: hidden; }
+.card .cl { font-size: 19px; font-weight: 700; color: var(--accent); margin-bottom: 14px; }
+.card .ch { font-size: 22px; font-weight: 700; line-height: 1.45; margin-bottom: 14px; }
+.card .ct { font-size: 19px; line-height: 1.75; color: #333; }
+
+/* 図パネル(インラインSVG) */
+.figwrap { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.figwrap svg { max-width: 100%; height: auto; }
+.figcap { font-size: 19px; color: var(--faint); margin-top: 16px; text-align: center; }
+
+/* 表 */
+table.tbl { width: 100%; border-collapse: collapse; font-size: 19px; line-height: 1.55; }
+table.tbl th { background: var(--panel); color: var(--ink); font-weight: 700; text-align: left;
+  padding: 13px 18px; border: 1px solid var(--line); }
+table.tbl td { padding: 13px 18px; border: 1px solid var(--line); vertical-align: top; background: #fff; }
+
+/* 手順(番号はCSSカウンタ — minlvで隠れた手順を飛ばして採番) */
+.steps { display: flex; flex-direction: column; gap: 30px; justify-content: center; counter-reset: stepn; }
+.step { display: flex; gap: 20px; align-items: flex-start; }
+.step .sn { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent);
+  color: #fff; font-weight: 700; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+.step .sn::before { counter-increment: stepn; content: counter(stepn); }
+.step .st { font-size: 19px; line-height: 1.65; padding-top: 2px; color: #333; }
+.step .st b { display: block; font-size: 20px; color: var(--ink); margin-bottom: 4px; }
+
+/* 箇条書きパネル(まとめ用) */
+.plist { background: var(--panel); border-radius: 8px; padding: 36px 40px;
+  display: flex; flex-direction: column; justify-content: center; }
+.plist ul { list-style: none; }
+.plist li { font-size: 20px; line-height: 1.6; color: var(--ink); padding: 11px 0 11px 26px; position: relative; }
+.plist li::before { content: ""; position: absolute; left: 0; top: 24px; width: 10px; height: 10px;
+  background: var(--accent); }
+.plist li b { font-weight: 700; }
+
+/* 汎用パネル(数式・要点) */
+.panel { background: var(--panel); border-radius: 8px; padding: 40px 44px;
+  display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.panel .formula { font-size: 29px; font-weight: 700; text-align: center; }
+.panel .formula-note { font-size: 19px; color: var(--sub); margin-top: 12px; text-align: center; }
+.panel .hr { height: 1px; background: var(--line); }
+.split { display: flex; gap: 56px; }
+.split > div { flex: 1; }
+.split .sh { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+.split .st { font-size: 19px; line-height: 1.7; color: #333; }
+
+/* ハンズオン行(手順 + タイマー) */
+.hands { display: flex; gap: 28px; }
+.hands .steps { flex: 1; }
+.timer { flex: 0 0 320px; background: var(--panel); border-radius: 8px; padding: 30px 28px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.timer .tl { font-size: 19px; font-weight: 700; color: var(--sub); }
+.timer .td { font-size: 64px; font-weight: 700; color: var(--ink); letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; }
+.timer .td.done { color: var(--accent); animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.timer .tb { display: flex; gap: 14px; }
+.timer button { font-size: 19px; font-weight: 700; color: var(--accent);
+  background: #fff; border: 2px solid var(--accent); border-radius: 999px; padding: 8px 26px;
+  white-space: nowrap; }
+.timer button:hover { background: var(--accent-bg); }
+
+/* ---- 表示アニメーション(上から順に出して視線誘導) ---- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.slide .s-title { animation: fadeUp .4s ease both; }
+.slide .s-bar { animation: fadeUp .4s ease .06s both; }
+.slide .s-msg, .slide .s-kicker, .slide .s-lead { animation: fadeUp .4s ease .12s both; }
+.slide .c-net { animation: fadeUp .8s ease .25s both; }
+.slide .s-body { animation: fadeUp .45s ease .2s both; }
+.slide .card:nth-child(2) { animation: fadeUp .45s ease .32s both; }
+.slide .card:nth-child(3) { animation: fadeUp .45s ease .44s both; }
+.slide .step:nth-child(2) { animation: fadeUp .45s ease .32s both; }
+.slide .step:nth-child(3) { animation: fadeUp .45s ease .44s both; }
+.slide .step:nth-child(4) { animation: fadeUp .45s ease .56s both; }
+.slide .s-point { animation: fadeUp .45s ease .55s both; }
+/* 図中の横棒を伸ばす: rect class="grow"(2本目以降 g2/g3) */
+svg .grow { transform: scaleX(0); transform-box: fill-box; transform-origin: left center; }
+.slide svg .grow { animation: growX .7s ease .65s forwards; }
+.slide svg .grow.g2 { animation-delay: .8s; }
+.slide svg .grow.g3 { animation-delay: .95s; }
+@keyframes growX { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .slide *, .slide { animation: none !important; }
+  svg .grow { transform: none; }
+}
+
+/* ---- 操作UI(基本非表示・Mキーでトグル) ---- */
+#hud { position: fixed; left: 18px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 50;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+  background: rgba(23,23,28,.9); padding: 8px 12px; border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+body.navvis #hud { opacity: 1; pointer-events: auto; }
+#hud button { background: rgba(255,255,255,.12); border: 0; color: #ddd; font-size: 14px;
+  height: 36px; min-width: 36px; padding: 0 10px; border-radius: 8px; }
+#hud button:hover { background: rgba(255,255,255,.25); }
+#hud .hud-info { color: #aaa; font-size: 13px; padding: 0 6px; white-space: nowrap; }
+#hud button.lv.active { background: var(--accent); color: #fff; font-weight: 700; }
+#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); z-index: 50;
+  transition: width .25s; }
+
+/* ---- 学習者の視聴モード(/watch): 操作と字幕 ---- */
+#watchbar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 70; display: flex; gap: 10px; align-items: center;
+  background: rgba(23,23,28,.72); backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px; padding: 10px 16px; box-shadow: 0 14px 34px rgba(0,0,0,.28);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  transform: translate(-50%, 10px); }
+body.watch-controls-visible #watchbar { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#watchbar button { min-width: 44px; height: 40px; border: none; border-radius: 999px;
+  background: transparent; color: #fff; cursor: pointer; display: grid; place-items: center;
+  font-family: "BIZ UDPGothic", "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#watchbar button:hover { background: rgba(255,255,255,.12); }
+#watchbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#watchcaption { display: none; }
+
+@media (max-width: 768px) and (orientation: portrait) {
+  body.watch-only { background: #101114; overflow: hidden; }
+  body.watch-only #stage { inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+    align-items: center; justify-content: center; padding: 0; background: #101114; }
+  body.watch-only #deck { box-shadow: none; }
+  body.watch-only #watchcaption { display: none !important; }
+  body.watch-only #watchbar { width: calc(100vw - 24px); justify-content: center; bottom: calc(12px + env(safe-area-inset-bottom)); border-radius: 20px; padding: 8px 10px; }
+  body.watch-only #watchbar button { min-width: 42px; height: 40px; }
+  body.watch-only #hud, body.watch-only #notebar, body.watch-only #progress { display: none !important; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  body.watch-only { background: #101114; overflow: hidden; }
+  body.watch-only #stage { inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+    align-items: center; justify-content: center; padding: 0; background: #101114; }
+  body.watch-only #deck { box-shadow: none; }
+  body.watch-only #watchcaption { display: none !important; }
+  body.watch-only #hud, body.watch-only #notebar, body.watch-only #progress { display: none !important; }
+  body.watch-only #watchbar { bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+/* スピーカーメモ(Nで表示) */
+#notebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: none;
+  background: rgba(20,22,28,.95); color: #eee; font-size: 15px; line-height: 1.7;
+  padding: 12px 24px 14px; border-top: 2px solid var(--accent); }
+#notebar.on { display: block; }
+#notebar .nb-note b, #notebar .nb-scr b { color: var(--accent); font-weight: 700; margin-right: 8px; }
+#notebar .nb-scr { margin-top: 6px; color: #cfd3dc; }
+
+/* 図解テストページ(#figtest)でも grow アニメを動かす */
+.figtest svg .grow { animation: growX .7s ease .3s forwards; }
+
+/* ニュース記事パネル(E4など。body:{html} で使う) */
+.article-box { background: var(--panel); border-radius: 10px; padding: 26px 34px;
+  font-size: 20px; line-height: 1.95; color: var(--ink); overflow: hidden; }
+.article-box .a-title { font-size: 23px; font-weight: 700; margin-bottom: 4px; }
+.article-box .a-src { font-size: 15px; color: var(--faint); margin-bottom: 14px; }
+.article-box .term { color: var(--accent); font-weight: 700;
+  border-bottom: 2px solid var(--accent); padding: 0 1px; }
+
+/* KaTeX 数式の調整(スライド) */
+.panel .formula .katex-display { margin: 0; }
+.panel .formula .katex { font-size: 1.25em; }
+.slide-body .katex, .split .katex, .plist .katex, .card .katex { font-size: 1.05em; }
+
+/* 出典リンク(スライド左下・新規タブで一次情報へ) */
+.s-src { position: absolute; left: 64px; right: 64px; bottom: 12px; font-size: 13px;
+  color: var(--faint); display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+.s-src a { color: var(--faint); text-decoration: none; border-bottom: 1px dotted var(--border); }
+.s-src a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* 時事パートの時点表示(asOf) */
+.s-asof { position: absolute; right: 64px; bottom: 12px; font-size: 13px; color: var(--faint); letter-spacing: .03em; }
+
+/* 文字の白フチ(halo)を全面無効化 — 縁取りは見づらいというオーナー判断(2026-07-06)。
+   figures.js・raw SVGがtext要素にstroke属性で付けるが、CSSが属性より優先されるためここで一括OFF */
+svg text { stroke: none; }
+
+/* 日本語の文節で自然に折り返す(Chrome 119+のBudouX分節。他ブラウザでは無視され従来挙動) */
+.card .ch, .card .ct, .plist li, .step .st, table.tbl th, table.tbl td,
+.s-msg, .s-point p, .split .sh, .split .st, .panel .formula-note, .figcap { word-break: auto-phrase; }
+
+/* マトリクス等の軸ラベル: 軸線と重なるため局所ハローで可読性を確保 */
+svg g.axlab text { stroke: #fff; stroke-width: 6; paint-order: stroke; stroke-linejoin: round; }

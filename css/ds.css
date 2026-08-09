@@ -1,0 +1,238 @@
+/* ============================================================
+   デザインシステム(学習者面) — docs/redesign/design-doc.md §9 が正本
+   方針: MD3の設計原則(役割トークン・状態レイヤー・48pxターゲット・
+   ボトムナビ・トーナルボタン)を自前の軽量CSSで実装。絵文字禁止、
+   アイコンは js/icons.js の線画SVGのみ。
+   ============================================================ */
+:root {
+  /* ブランド既定値。site.config.js の brand.* があれば js/brand.js が上書きする */
+  --brand: #047857;
+  --brand-deep: #065F46;
+  --brand-soft: #E8F4EF;
+  --brand-line: #C2E0D3;
+  --amber: #B45309;
+  --amber-soft: #FBEEDC;
+  --ink: #1C1C21;
+  --sub: #57575F;
+  --faint: #8F8F99;
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --line: #ECEAE6;
+  --radius: 22px;
+  --shadow: 0 1px 2px rgba(26, 40, 30, .04), 0 18px 44px -18px rgba(4, 90, 66, .22);
+  --font: 'M PLUS Rounded 1c', 'BIZ UDPGothic', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --shadow-sm: 0 1px 2px rgba(26, 18, 48, .04);
+  /* 減衰スプリング相当の収束カーブ(オーバーシュート無し)。UIの動きはこれに統一 */
+  --ease-settle: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body.ds { font-family: var(--font); background: var(--bg); color: var(--ink); font-feature-settings: 'palt'; -webkit-font-smoothing: antialiased; }
+.ds a { text-decoration: none; color: inherit; }
+.ds button { font-family: inherit; cursor: pointer; }
+.ds a, .ds button { transition: background .2s var(--ease-settle), color .2s var(--ease-settle), border-color .2s var(--ease-settle), transform .3s var(--ease-settle), box-shadow .3s var(--ease-settle); }
+/* 押した瞬間に反応(フィードバックはpointer-down時)。離した後はゆっくり収束 */
+.ds a:active, .ds button:active { transition-duration: .05s; }
+.ds :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+/* 大見出しはサイズに応じて字間を締める(本文は0のまま) */
+.ds h1 { letter-spacing: -.015em; }
+.ds h2, .ds h3 { letter-spacing: -.01em; }
+.ds-num,
+.ds-aplayer .time,
+.ds-aplayer .spd,
+.ds-mini .tt small {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .16s;
+  animation-timing-function: ease;
+}
+
+/* ---- アイコン(js/icons.js のスプライトを参照) ---- */
+svg.ic { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.icf { width: 15px; height: 15px; fill: currentColor; stroke: none; flex: none; }
+
+/* ---- 上部ナビ(PC) ---- */
+.ds-topnav { position: fixed; top: 0; left: 0; right: 0; background: transparent; border: 0; z-index: 70; pointer-events: none; }
+/* スクロールエッジ効果: 硬い境界線ではなく、本文がクロームの下をくぐる時だけ上端をぼかしでフェード */
+.ds-topnav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 78px;
+  pointer-events: none; opacity: 0; transition: opacity .3s var(--ease-settle);
+  backdrop-filter: blur(10px) saturate(1.15); -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 82%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 82%); }
+.ds-topnav.is-scrolled::before { opacity: 1; }
+.ds-topnav .in { position: relative; max-width: 960px; margin: 0 auto; padding: 10px 20px 8px; min-height: 62px; display: flex; align-items: center; gap: 14px; pointer-events: auto; transition: gap .18s ease; }
+.ds-topnav.player .in { max-width: 560px; }
+.ds-wordmark { display: flex; align-items: center; gap: 9px; flex: none; max-width: 180px; overflow: hidden; white-space: nowrap; font-weight: 700; font-size: 15.5px; color: var(--ink); transition: opacity .18s ease, transform .18s ease, max-width .18s ease; }
+.ds-wordmark .mk { width: 29px; height: 29px; border-radius: 9px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; box-shadow: 0 8px 20px -12px rgba(4, 90, 66, .55); }
+.ds-wordmark .mk svg { width: 13px; height: 13px; }
+.ds-search.ds-nav-search { flex: 1; min-width: 180px; padding: 9px 15px; background: rgba(255, 255, 255, .82); border-color: rgba(232, 227, 216, .9); box-shadow: 0 1px 2px rgba(26, 40, 30, .04), 0 14px 38px -22px rgba(4, 90, 66, .28); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+.ds-nav-search input { font-size: 13.5px; }
+.ds-topnav.has-search.is-scrolled .in { gap: 0; }
+.ds-topnav.has-search.is-scrolled .ds-wordmark,
+.ds-topnav.has-search.is-scrolled .ds-account { max-width: 0; opacity: 0; transform: translateY(-5px); pointer-events: none; }
+.ds-topnav.has-search.is-scrolled .ds-nav-search { background: rgba(255, 255, 255, .96); box-shadow: 0 1px 2px rgba(26, 40, 30, .05), 0 16px 44px -20px rgba(4, 90, 66, .34); }
+.ds-tabs { display: flex; gap: 2px; }
+.ds-tabs a { font-size: 13.5px; color: var(--sub); padding: 7px 13px; border-radius: 999px; }
+.ds-tabs a.on { color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+.ds-tabs a:hover:not(.on) { background: #F1F0F4; }
+.ds-spacer { flex: 1; }
+.ds-account { position: relative; flex: none; max-width: 40px; transition: opacity .18s ease, transform .18s ease, max-width .18s ease; }
+.ds-avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(217, 234, 226, .92); display: grid; place-items: center; font-size: 12px; color: #2E6B54; font-weight: 700; border: 1px solid rgba(194, 224, 211, .7); box-shadow: 0 8px 22px -16px rgba(4, 90, 66, .48); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ds-avatar svg { width: 14px; height: 14px; }
+.ds-menu { position: absolute; right: 0; top: 40px; min-width: 156px; background: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--line); border-radius: 16px; padding: 7px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .65), 0 18px 44px -18px rgba(26, 18, 48, .32);
+  display: none; z-index: 80;
+  transform-origin: top right; /* 呼び出したアバターを起点に現れる(空間的つながり) */ }
+.ds-menu.open { display: grid; gap: 2px; animation: dsMenuIn .32s var(--ease-settle); }
+@keyframes dsMenuIn { from { opacity: 0; transform: scale(.88) translateY(-5px); } }
+.ds-menu a, .ds-menu button { display: flex; align-items: center; width: 100%; min-height: 38px; border: 0; background: transparent; color: var(--ink); border-radius: 11px; padding: 8px 10px; font-size: 13px; font-weight: 700; text-align: left; font-family: inherit; }
+.ds-menu a:hover, .ds-menu button:hover { background: var(--brand-soft); color: var(--brand); }
+.ds-menu a:active, .ds-menu button:active { background: #DCEDE5; color: var(--brand); }
+
+.ds-wrap { max-width: 960px; margin: 0 auto; padding: 88px 20px 90px; }
+
+/* ---- ボタン(MD3: filled / tonal / outlined 相当) ---- */
+.ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 999px; font-size: 14px; font-weight: 700; padding: 12px 22px; border: none; min-height: 44px; }
+.ds-btn.p { background: var(--brand); color: #fff; }
+.ds-btn.p:hover { background: var(--brand-deep); box-shadow: 0 4px 14px rgba(4, 120, 87, .25); }
+.ds-btn:active { transform: scale(.97); }
+.ds-btn.t { background: var(--brand-soft); color: var(--brand); }
+.ds-btn.t:hover { background: #DCEDE5; }
+.ds-btn.g { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-weight: 400; }
+.ds-btn.g:hover { border-color: var(--brand-line); color: var(--brand); }
+.ds-btn.sm { padding: 8px 15px; font-size: 12.5px; min-height: 36px; }
+
+/* ---- カード ---- */
+.ds-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px; }
+.ds-card.hover { transition: box-shadow .3s var(--ease-settle), transform .3s var(--ease-settle), border-color .2s; cursor: pointer; }
+.ds-card.hover:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--brand-line); }
+.ds-card.hover:active { transform: translateY(0) scale(.988); transition-duration: .06s; }
+
+/* ---- チップ・タグ ---- */
+.ds-tag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3.5px 11px; display: inline-block; letter-spacing: .02em; }
+.ds-tag.brand { color: var(--brand); background: var(--brand-soft); }
+.ds-tag.solid { color: #fff; background: var(--brand); }
+.ds-tag.amber { color: var(--amber); background: var(--amber-soft); }
+.ds-tag.mute { color: var(--sub); background: #F3F2F6; }
+.ds-tag.ok { color: #3E6B5B; background: #EAF0ED; }
+
+/* ---- 進捗 ---- */
+.ds-pbar { height: 6px; background: #EEEBF0; border-radius: 3px; overflow: hidden; }
+.ds-pbar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.ds-ring { border-radius: 50%; display: grid; place-items: center; }
+.ds-ring .inner { border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-weight: 700; }
+
+/* ---- セクション見出し ---- */
+.ds-sec-h { display: flex; align-items: baseline; gap: 12px; margin: 36px 0 13px; }
+.ds-sec-h h3 { font-size: 16.5px; }
+.ds-sec-h .all { margin-left: auto; font-size: 12.5px; color: var(--brand); font-weight: 700; }
+
+/* ---- ユニット行 ---- */
+.ds-units { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ds-urow { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-top: 1px solid #F3F2F0; transition: background .15s; }
+.ds-urow:hover { background: #FAFBF9; }
+.ds-urow:active { background: #F4F6F2; }
+.ds-urow:first-child { border-top: none; }
+.ds-urow .done { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #D4D2DA; background: var(--surface); cursor: pointer; flex: none; color: #fff; display: grid; place-items: center; }
+.ds-urow .done.on { background: var(--brand); border-color: var(--brand); }
+.ds-urow .name { flex: 1; font-size: 14.5px; min-width: 0; }
+.ds-urow .name small { display: block; color: var(--faint); font-size: 11.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-urow .acts { display: flex; gap: 8px; flex: none; }
+.ds-urow .acts a, .ds-urow .acts button { font-family: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--surface); color: var(--sub); border-radius: 999px; padding: 8px 13px; cursor: pointer; }
+.ds-urow .acts a:hover, .ds-urow .acts button:hover { border-color: var(--brand-line); color: var(--brand); }
+.ds-genre { font-size: 11.5px; font-weight: 700; color: var(--faint); letter-spacing: .08em; padding: 18px 18px 7px; border-top: 1px solid var(--line); background: none; }
+.ds-genre:first-child { border-top: none; padding-top: 14px; }
+
+/* ---- ボトムナビ(モバイル・MD3) ---- */
+.ds-bnav { display: none; }
+@media (max-width: 768px) {
+  .ds-tabs { display: none; }
+  .ds-wrap { padding-top: 78px; padding-bottom: 54px; }
+  .ds-topnav .in { gap: 10px; padding: 8px 20px 7px; min-height: 58px; }
+  .ds-search.ds-nav-search { min-width: 0; padding: 8px 12px; }
+  .ds-nav-search input { font-size: 13px; }
+  .ds-wordmark .wt { display: none; }
+  .ds-bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255, 255, 255, .88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); }
+  .ds-bnav a { flex: 1; text-align: center; font-size: 10px; color: var(--sub); }
+  .ds-bnav .bico { display: flex; align-items: center; justify-content: center; margin: 0 auto 3px; width: 52px; height: 26px; border-radius: 999px; }
+  .ds-bnav .bico svg { width: 17px; height: 17px; }
+  .ds-bnav a.on { color: var(--brand); font-weight: 700; }
+  .ds-bnav a.on .bico { background: var(--brand-soft); }
+}
+
+/* ---- 音声プレイヤー(丸型) ---- */
+.ds-player { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px 10px 10px; box-shadow: var(--shadow); }
+.ds-player .play { width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: #fff; border: none; flex: none; display: grid; place-items: center; }
+.ds-player audio { flex: 1; height: 40px; min-width: 200px; }
+
+/* ---- 検索入力 ---- */
+.ds-search { display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; }
+.ds-search { transition: box-shadow .16s, border-color .16s; }
+.ds-search:focus-within { border-color: var(--brand-line); box-shadow: 0 4px 20px -6px rgba(4, 120, 87, .18); }
+.ds-search input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 14px; background: transparent; color: var(--ink); }
+.ds-search svg { color: var(--faint); }
+
+/* ---- 押し込みフィードバック(ボタン形状の操作物のみ。行・リストは背景ハイライト) ---- */
+.icon-action:active, .filterbar button:active, .ds-avatar:active,
+.ds-player .play:active, .ds-mini .pp:active, .ds-mini .op:active,
+.ds-aplayer .pp:active, .ds-aplayer .spd:active,
+.ds-urow .acts a:active, .ds-urow .acts button:active,
+.ds-urow .done:active { transform: scale(.94); }
+.ds-btn.sm:active { transform: scale(.95); }
+
+/* ---- フッター注記 ---- */
+.ds-foot { margin-top: 48px; font-size: 11.5px; color: var(--faint); text-align: center; }
+
+/* ---- ミニプレイヤー(再生の続きを全ページで) ---- */
+.ds-mini { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 45; width: min(420px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, .86); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--line); border-radius: 999px; padding: 8px 10px; box-shadow: inset 0 1px rgba(255, 255, 255, .6), 0 10px 30px -10px rgba(26, 18, 48, .28); }
+.ds-mini .pp { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; border: none; display: grid; place-items: center; flex: none; }
+.ds-mini .pp svg { width: 14px; height: 14px; }
+.ds-mini .tt { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.ds-mini .tt small { display: block; font-size: 10.5px; color: var(--faint); font-weight: 400; }
+.ds-mini .op { background: none; border: none; color: var(--sub); padding: 8px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.ds-mini .op:hover { background: rgba(0, 0, 0, .05); color: var(--brand); }
+.ds-mini .op svg { width: 15px; height: 15px; }
+@media (max-width: 768px) { .ds-mini { bottom: calc(18px + env(safe-area-inset-bottom)); } }
+
+/* ---- 自前オーディオUI(LEARN.audioUI) ---- */
+.ds-aplayer { display: flex; align-items: center; gap: 12px; }
+.ds-aplayer .pp { width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: #fff; border: none; display: grid; place-items: center; flex: none; cursor: pointer; }
+.ds-aplayer .pp:hover { background: var(--brand-deep); }
+.ds-aplayer .pp svg { width: 15px; height: 15px; }
+.ds-aplayer .seek { flex: 1; accent-color: var(--brand); height: 4px; cursor: pointer; min-width: 0; width: 100%; }
+.ds-aplayer .time { font-size: 11.5px; color: #8F8F99; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ds-aplayer .spd { font-size: 11.5px; color: #57575F; border: 1px solid #E8E7EB; background: #fff; border-radius: 999px; padding: 5px 11px; flex: none; cursor: pointer; font-family: inherit; }
+
+/* ============================================================
+   アクセシビリティ: OS設定への追従
+   ・視差を減らす: 移動・拡縮はやめ、短いフェードだけ残す
+   ・透明度を減らす: ガラス面を不透明に
+   ・コントラスト強化: 罫線・補助文字を濃く
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .ds a, .ds button { transition-duration: .01s; }
+  .ds-menu.open { animation-duration: .01s; }
+  .ds-card.hover:hover, .ds-card.hover:active, .media-card:hover, .media-card:active { transform: none; }
+  .icon-action:active, .filterbar button:active, .ds-avatar:active,
+  .ds-player .play:active, .ds-mini .pp:active, .ds-mini .op:active,
+  .ds-aplayer .pp:active, .ds-aplayer .spd:active,
+  .ds-urow .acts a:active, .ds-urow .acts button:active,
+  .ds-urow .done:active, .ds-btn:active, .ds-btn.sm:active { transform: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-search.ds-nav-search, .ds-menu, .ds-mini, .ds-bnav, .ds-avatar {
+    background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .ds-topnav::before { display: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --line: #B7B4AD; --faint: #6B6B74; --sub: #45454D; }
+  .ds-search.ds-nav-search, .ds-menu, .ds-mini { background: #fff; }
+}

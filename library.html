@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIの教科書</title>
+<!-- 旧・目次ページ。全文検索ごとホームに統合した(2026-07-11)。
+     共有済みの library.html#q=… はホームの検索に引き継ぐ -->
+</head>
+<body>
+<script>
+var m = location.hash.match(/^#q=(.+)$/);
+location.replace('index.html' + (m ? '#q=' + m[1] : ''));
+</script>
+</body>
+</html>

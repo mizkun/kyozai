@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#047857">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<title data-page="はじめる">はじめる — AIの教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ds.css">
+<script src="site.config.js"></script>
+<script src="js/brand.js"></script>
+<style>
+  .wordbar { display: flex; justify-content: center; padding: 26px 0 6px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 20px 90px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 34px 34px 30px; margin-top: 18px; }
+  .dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 26px; }
+  .dots i { width: 26px; height: 5px; border-radius: 3px; background: #E4EDE8; }
+  .dots i.on { background: var(--brand); }
+  .q { font-size: 20px; text-align: center; margin-bottom: 6px; }
+  .q-sub { font-size: 12.5px; color: var(--faint); text-align: center; margin-bottom: 24px; }
+  .opts { display: grid; gap: 10px; }
+  .opt { display: flex; align-items: center; gap: 13px; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px; font-size: 14.5px; background: var(--surface); text-align: left; transition: border-color .12s; font-family: inherit; cursor: pointer; }
+  .opt:hover { border-color: #A8CFBE; }
+  .opt .dot { width: 17px; height: 17px; border-radius: 50%; border: 2px solid #CFCDD6; flex: none; }
+  .opt.on { border-color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+  .opt.on .dot { border-color: var(--brand); background: radial-gradient(var(--brand) 0 40%, transparent 45%); }
+  .opt small { display: block; font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 3px; }
+  .next-row { display: flex; justify-content: space-between; align-items: center; margin-top: 26px; }
+  .skip { font-size: 12.5px; color: var(--faint); background: none; border: none; font-family: inherit; cursor: pointer; }
+  .res-kicker { font-size: 12px; font-weight: 700; color: var(--brand); text-align: center; letter-spacing: .04em; margin-bottom: 8px; }
+  .res-h { font-size: 21px; text-align: center; margin-bottom: 24px; }
+  .plan { display: grid; gap: 12px; }
+  .plan .row { display: flex; gap: 15px; align-items: flex-start; background: #FAF9FC; border: 1px solid var(--line); border-radius: 14px; padding: 17px 19px; }
+  .plan .pic { width: 38px; height: 38px; border-radius: 11px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
+  .plan .pic svg { width: 18px; height: 18px; }
+  .plan .k { display: block; font-size: 11.5px; font-weight: 700; color: var(--faint); margin-bottom: 3px; }
+  .plan .v { display: block; font-size: 15.5px; font-weight: 700; }
+  .plan .d { display: block; font-size: 12.5px; color: var(--sub); line-height: 1.65; margin-top: 4px; }
+  .res-cta { text-align: center; margin-top: 26px; }
+  .res-alt { display: block; font-size: 12.5px; color: var(--faint); margin: 14px auto 0; text-decoration: underline; text-underline-offset: 3px; background: none; border: none; font-family: inherit; cursor: pointer; }
+</style>
+<script>window.AUTH_REQUIRE = 'member';</script>
+<script src="js/auth-decide.js"></script>
+<script src="js/auth-gate.js"></script>
+</head>
+<body class="ds">
+
+<div class="wordbar"><span class="ds-wordmark"><span class="mk"><svg class="icf" style="width:13px;height:13px"><use href="#i-bookmark"/></svg></span><span data-site-name>AIの教科書</span></span></div>
+<div class="wrap"><div class="card" id="card"></div></div>
+
+<script>window.DECK = window.DECK || {};</script>
+<script src="content/courses.js"></script>
+<script src="js/icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // 診断の中身は site.config.js の onboarding が正
+  const OB = (window.SITE && window.SITE.onboarding) || {};
+  const QUESTIONS = OB.questions || [];
+  const COURSE_BY_GOAL = OB.courseByGoal || [];
+  const LEVEL_BY_DIST = OB.levelByDistance || [];
+  const LEVEL_NAMES = OB.levelNames || {};
+  const PACE = OB.pace || [];
+  // 質問が無ければ診断せずホームへ戻す(設問を持たないサイト向け)
+  if (!QUESTIONS.length) { location.replace('./'); return; }
+
+  const card = document.getElementById('card');
+  const answers = [];
+  let step = 0;
+
+  function renderStep() {
+    const Q = QUESTIONS[step];
+    card.innerHTML =
+      '<div class="dots">' + QUESTIONS.map((_, i) => '<i class="' + (i <= step ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<div class="q">' + esc(Q.q) + '</div><div class="q-sub">' + esc(Q.sub) + '</div>' +
+      '<div class="opts">' + Q.opts.map((o, i) =>
+        '<button class="opt" data-i="' + i + '"><span class="dot"></span><span>' + esc(o.t) + '<small>' + esc(o.s) + '</small></span></button>').join('') + '</div>' +
+      '<div class="next-row"><button class="skip" id="skip">あとで答える</button>' +
+      '<button class="ds-btn p" id="next" disabled style="opacity:.45">次へ</button></div>';
+    let sel = null;
+    card.querySelectorAll('.opt').forEach((b) => {
+      b.onclick = () => {
+        card.querySelectorAll('.opt').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        sel = +b.dataset.i;
+        const n = document.getElementById('next');
+        n.disabled = false; n.style.opacity = '1';
+      };
+    });
+    document.getElementById('next').onclick = () => {
+      if (sel == null) return;
+      answers[step] = sel;
+      step += 1;
+      if (step < QUESTIONS.length) renderStep(); else renderResult();
+    };
+    document.getElementById('skip').onclick = finishDefault;
+  }
+
+  function planOf() {
+    const courseId = COURSE_BY_GOAL[answers[0] ?? 1] || 'start';
+    const course = (window.DECK.courses || []).find((c) => c.id === courseId) || (window.DECK.courses || [])[0];
+    const level = LEVEL_BY_DIST[answers[1] ?? 2] || 3;
+    const pace = PACE[answers[2] ?? 1];
+    return { course, level, pace };
+  }
+
+  function renderResult() {
+    const p = planOf();
+    card.innerHTML =
+      '<div class="res-kicker">診断完了</div><div class="res-h">あなたのプラン</div>' +
+      '<div class="plan">' +
+        '<div class="row"><span class="pic">' + ICON('compass') + '</span><span>' +
+          '<span class="k">おすすめコース</span><span class="v">' + esc(p.course.name) + '</span>' +
+          '<span class="d">' + p.course.units.length + 'ユニット。' + esc(p.course.desc) + '</span></span></div>' +
+        '<div class="row"><span class="pic">' + ICON('book') + '</span><span>' +
+          '<span class="k">説明の深さ</span><span class="v">' + esc(LEVEL_NAMES[p.level]) + '</span>' +
+          '<span class="d">教科書の説明があなたに合わせて書き換わります。読みながらいつでも変えられます</span></span></div>' +
+        '<div class="row"><span class="pic">' + ICON('phones') + '</span><span>' +
+          '<span class="k">すすめ方</span><span class="v">' + esc(p.pace) + '</span>' +
+          '<span class="d">すべてのユニットに音声版。聞いても読んでも、同じ進捗が進みます</span></span></div>' +
+      '</div>' +
+      '<div class="res-cta"><button class="ds-btn p" id="go" style="padding:14px 34px;font-size:15px">この計画ではじめる</button>' +
+      '<button class="res-alt" id="alt">自分でコースを選ぶ</button></div>';
+    document.getElementById('go').onclick = () => finish(p);
+    document.getElementById('alt').onclick = finishDefault;
+  }
+
+  const SLIDER_OF_LEVEL = { 1: 10, 2: 30, 3: 50, 4: 70, 5: 90 };
+  function persist(level, courseId) {
+    localStorage.setItem('onboarded', '1');
+    if (level) {
+      localStorage.setItem('tbLevel', String(level));
+      // 教科書リーダーの初期スライダーに反映(既読状態が無い場合の既定)
+      try {
+        const LS = 'ai-textbook-reader-v1';
+        const st = JSON.parse(localStorage.getItem(LS) || '{}');
+        if (st.slider == null || st.chapter == null) {
+          st.slider = SLIDER_OF_LEVEL[level] || 50;
+          localStorage.setItem(LS, JSON.stringify(st));
+        }
+      } catch (e) {}
+    }
+    if (courseId) localStorage.setItem('activeCourse', courseId);
+    // Firestoreにも控える(roleに触れない更新のみ許可されている)
+    try {
+      const u = window.AUTH_USER;
+      if (u && firebase.firestore) {
+        firebase.firestore().collection('users').doc(u.uid)
+          .set({ level: level || null, course: courseId || null }, { merge: true })
+          .catch(() => {});
+      }
+    } catch (e) {}
+  }
+  function finish(p) { persist(p.level, p.course && p.course.id); location.href = './'; }
+  function finishDefault() { persist(null, null); location.href = './'; }
+
+  renderStep();
+})();
+</script>
+</body>
+</html>

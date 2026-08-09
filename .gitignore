@@ -1,0 +1,18 @@
+.env
+node_modules/
+.DS_Store
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# 生成物のうち、設定由来で秘匿でもないもの(manifest.json / 索引)は
+# クローンしてすぐ動くようにコミットする。tools/gen-config.js --check が同期を検査する
+functions/.env
+
+# 音声は容量が大きいのでコミットしない(tools/tts*.js で再生成できる)
+out/audio/
+
+# 検収用スクリーンショット
+shots/
+review-shots/

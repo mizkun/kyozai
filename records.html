@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#047857">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<title data-page="学習の記録">学習の記録 — AIの教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ds.css">
+<script src="site.config.js"></script>
+<script src="js/brand.js"></script>
+<style>
+  .rec-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .rec-h h1 { font-size: 21px; }
+  .rec-note { font-size: 12.5px; color: var(--faint); margin-bottom: 18px; line-height: 1.8; }
+  .rec-sum { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+  .rec-sum .cell { display: flex; align-items: center; gap: 11px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; padding: 11px 16px 11px 12px; min-width: 122px; }
+  .rec-sum .badge { width: 36px; height: 36px; border-radius: 11px; background: var(--brand-soft);
+    display: grid; place-items: center; flex: none; }
+  .rec-sum .badge .ic, .rec-sum .badge .icf { width: 17px; height: 17px; color: var(--brand); }
+  .rec-sum .cell b { display: block; font-size: 20px; line-height: 1.15; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .rec-sum .cell small { display: block; font-size: 11px; color: var(--sub); font-weight: 700; margin-top: 1px; }
+  .rec-genre { font-size: 12.5px; font-weight: 700; color: var(--sub); margin: 22px 2px 8px; }
+  .rec-row { display: flex; align-items: center; gap: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; flex-wrap: wrap; }
+  .rec-bm { width: 20px; height: 20px; display: grid; place-items: center; flex: none; color: var(--amber); }
+  .rec-bm .icf { width: 15px; height: 15px; }
+  .rec-bm.off { color: transparent; }
+  .rec-name { flex: 1; min-width: 160px; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
+  .rec-name:hover { color: var(--brand); }
+  .rec-kinds { display: flex; gap: 7px; flex-wrap: wrap; }
+  .rec-kind { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700;
+    color: var(--brand); background: var(--brand-soft); border: 1px solid var(--brand-line);
+    border-radius: 999px; padding: 4px 10px; }
+  .rec-kind .ic, .rec-kind .icf { width: 13px; height: 13px; }
+  .rec-kind small { font-weight: 400; color: var(--sub); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .rec-empty { padding: 34px 20px; text-align: center; color: var(--sub); font-size: 13.5px; line-height: 2;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+</style>
+<script>window.AUTH_REQUIRE = 'member';</script>
+<script src="js/auth-decide.js"></script>
+<script src="js/auth-gate.js"></script>
+</head>
+<body class="ds">
+
+<div id="shell-top"></div>
+
+<div class="ds-wrap">
+  <div class="rec-h">
+    <h1>学習の記録</h1>
+  </div>
+  <p class="rec-note">読み終えた教科書、最後まで見た授業、聴き終えたPodcastが、ここに残ります。</p>
+  <div class="rec-sum" id="sum"></div>
+  <div id="list"></div>
+</div>
+
+<div id="shell-bottom"></div>
+
+<script>window.DECK = window.DECK || {};</script>
+<script src="content/registry.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/learner.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DECK, L = window.LEARN, esc = L.esc;
+
+  const shell = L.shell('');
+  document.getElementById('shell-top').innerHTML = shell.top;
+  document.getElementById('shell-bottom').innerHTML = shell.bottom;
+
+  const KINDS = [
+    { key: 'textbookAt', label: '教科書', icon: 'book', cls: 'ic' },
+    { key: 'lessonAt', label: '授業', icon: 'play', cls: 'icf' },
+    { key: 'podcastAt', label: 'Podcast', icon: 'phones', cls: 'ic' },
+  ];
+  function fmtDate(ms) {
+    const d = new Date(ms);
+    const now = new Date();
+    return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function render() {
+    // サマリー(件数は種類ごと。しおり=読了の冊数)
+    document.getElementById('sum').innerHTML = KINDS.map((k) =>
+      '<div class="cell"><span class="badge">' + ICON(k.icon, k.cls) + '</span><span><b>' + L.progress.recCount(k.key.slice(0, -2)) + '</b><small>' + k.label + '</small></span></div>'
+    ).join('');
+
+    // ジャンル別に、記録のあるユニットだけを並べる
+    let html = '';
+    (D.genres || []).forEach((g) => {
+      const rows = (D.registry || []).filter((r) => r.genre === g).map((r) => {
+        const rec = L.progress.recs(r.id);
+        const done = L.progress.has(r.id);
+        const kinds = KINDS.filter((k) => rec[k.key]);
+        if (!kinds.length && !done) return '';
+        return '<div class="rec-row">' +
+          '<span class="rec-bm' + (done ? '' : ' off') + '" title="' + (done ? 'しおりが挟んであります' : '') + '">' + (done ? ICON('bookmark', 'icf') : '') + '</span>' +
+          '<a class="rec-name" href="textbook.html#ch=' + esc(r.id) + '">' + esc(r.name) + '</a>' +
+          '<span class="rec-kinds">' + kinds.map((k) =>
+            '<span class="rec-kind">' + ICON(k.icon, k.cls) + k.label + '<small>' + fmtDate(rec[k.key]) + '</small></span>'
+          ).join('') + '</span></div>';
+      }).join('');
+      if (rows) html += '<div class="rec-genre">' + esc(g) + '</div>' + rows;
+    });
+    document.getElementById('list').innerHTML = html ||
+      '<div class="rec-empty">まだ記録がありません。<br>教科書を読み終えて「しおりを挟む」を押す・授業を最後まで見る・Podcastを聴き終えると、ここに残ります。</div>';
+  }
+  L.progress.onChange(render);
+  render();
+})();
+</script>
+</body>
+</html>

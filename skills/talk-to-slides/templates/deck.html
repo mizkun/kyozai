@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- ============================================================
+     talk-to-slides 単一ファイルデッキ
+     操作: ←→/Space/クリック=移動, Home/End=先頭末尾, Cmd/Ctrl+P=PDF保存
+     PDF保存はChrome/Edge推奨(用紙サイズが1280×720に固定される)
+     ============================================================ -->
+<title>{{DECK_TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: {{ACCENT}};        /* メインカラー(指定可・既定 #047857) */
+  --accent2: {{ACCENT2}};      /* サブ(対比の相手のみ・既定 #B45309) */
+  --ink: #1A1A1A; --sub: #666666; --faint: #999999;
+  --panel: #F6F6F8; --line: #E4E4E8; --border: #D8DAE0;
+  --accent-bg: color-mix(in srgb, var(--accent) 9%, #ffffff);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: #1c1e22; overflow: hidden;
+  font-family: "BIZ UDPGothic", "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-feature-settings: "palt"; }
+
+/* ---- ビューポート(1280×720固定をscaleで画面にフィット) ---- */
+#stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#deck { width: 1280px; height: 720px; position: relative; transform-origin: center center;
+  flex: none; background: #fff; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,.45); }
+#counter { position: fixed; right: 18px; bottom: 14px; color: #888; font-size: 13px;
+  font-variant-numeric: tabular-nums; z-index: 50; user-select: none; }
+
+/* ---- 共通骨格 ---- */
+.slide { position: absolute; inset: 0; background: #fff; color: var(--ink);
+  padding: 52px 72px 0; display: none; }
+.slide.on { display: block; }
+.s-title { font-size: 34px; font-weight: 700; line-height: 1.35; }
+.s-bar { width: 64px; height: 5px; background: var(--accent); margin-top: 16px; }
+.s-msg { font-size: 22px; color: var(--sub); line-height: 1.6; margin-top: 16px; max-width: 1136px; }
+.s-body { position: absolute; left: 72px; right: 72px; top: 206px; bottom: 150px;
+  display: flex; flex-direction: column; }
+.s-body > * { flex: 1; min-height: 0; }
+.s-point { position: absolute; left: 72px; right: 72px; bottom: 40px; text-align: center; }
+.s-point p { font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1.5; }
+
+/* ---- 表紙(メインカラー全面・センター) ---- */
+.slide.lect { background: var(--accent); flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 80px 110px; }
+.slide.lect.on { display: flex; }
+.slide.lect .lect-frame { position: absolute; inset: 26px; border: 1px solid rgba(255,255,255,.45);
+  pointer-events: none; }
+.slide.lect .s-title { color: #fff; font-size: 54px; line-height: 1.45; letter-spacing: .04em;
+  max-width: 960px; }
+.slide.lect .s-bar { background: #fff; opacity: .92; margin: 30px auto 0; }
+.slide.lect .s-lead { color: rgba(255,255,255,.88); font-size: 22px; margin-top: 30px;
+  letter-spacing: .12em; text-indent: .12em; }
+
+/* ---- 本体コンポーネント(1スライド1種類) ---- */
+.cards { display: flex; gap: 24px; }
+.card { flex: 1; background: var(--panel); border-radius: 8px; padding: 30px 28px; overflow: hidden; }
+.card .cl { font-size: 19px; font-weight: 700; color: var(--accent); margin-bottom: 14px; }
+.card .ch { font-size: 22px; font-weight: 700; line-height: 1.45; margin-bottom: 14px; }
+.card .ct { font-size: 19px; line-height: 1.75; color: #333; }
+
+.figwrap { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.figwrap svg { max-width: 100%; height: auto; }
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 19px; line-height: 1.55; }
+table.tbl th { background: var(--panel); color: var(--ink); font-weight: 700; text-align: left;
+  padding: 13px 18px; border: 1px solid var(--line); }
+table.tbl td { padding: 13px 18px; border: 1px solid var(--line); vertical-align: top; background: #fff; }
+
+.steps { display: flex; flex-direction: column; gap: 30px; justify-content: center; counter-reset: stepn; }
+.step { display: flex; gap: 20px; align-items: flex-start; }
+.step .sn { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; background: var(--accent);
+  color: #fff; font-weight: 700; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+.step .sn::before { counter-increment: stepn; content: counter(stepn); }
+.step .st { font-size: 19px; line-height: 1.65; padding-top: 2px; color: #333; }
+.step .st b { display: block; font-size: 20px; color: var(--ink); margin-bottom: 4px; }
+
+.plist { background: var(--panel); border-radius: 8px; padding: 36px 40px;
+  display: flex; flex-direction: column; justify-content: center; }
+.plist ul { list-style: none; }
+.plist li { font-size: 20px; line-height: 1.6; color: var(--ink); padding: 11px 0 11px 26px; position: relative; }
+.plist li::before { content: ""; position: absolute; left: 0; top: 24px; width: 10px; height: 10px;
+  background: var(--accent); }
+.plist li b { font-weight: 700; }
+
+.panel { background: var(--panel); border-radius: 8px; padding: 40px 44px;
+  display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.panel .formula { font-size: 29px; font-weight: 700; text-align: center; }
+.panel .formula-note { font-size: 19px; color: var(--sub); margin-top: 12px; text-align: center; }
+.panel .hr { height: 1px; background: var(--line); }
+.split { display: flex; gap: 56px; }
+.split > div { flex: 1; }
+.split .sh { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+.split .st { font-size: 19px; line-height: 1.7; color: #333; }
+
+/* ---- 出典・時点表示 ---- */
+.s-src { position: absolute; left: 64px; right: 220px; bottom: 12px; font-size: 13px;
+  color: var(--faint); display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+.s-src a { color: var(--faint); text-decoration: none; border-bottom: 1px dotted var(--border); }
+.s-src a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.s-asof { position: absolute; right: 64px; bottom: 12px; font-size: 13px; color: var(--faint);
+  letter-spacing: .03em; }
+
+/* ---- 表示アニメーション ---- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.slide.on .s-title { animation: fadeUp .4s ease both; }
+.slide.on .s-bar { animation: fadeUp .4s ease .06s both; }
+.slide.on .s-msg, .slide.on .s-lead { animation: fadeUp .4s ease .12s both; }
+.slide.on .s-body { animation: fadeUp .45s ease .2s both; }
+.slide.on .card:nth-child(2) { animation: fadeUp .45s ease .32s both; }
+.slide.on .card:nth-child(3) { animation: fadeUp .45s ease .44s both; }
+.slide.on .step:nth-child(2) { animation: fadeUp .45s ease .32s both; }
+.slide.on .step:nth-child(3) { animation: fadeUp .45s ease .44s both; }
+.slide.on .step:nth-child(4) { animation: fadeUp .45s ease .56s both; }
+.slide.on .s-point { animation: fadeUp .45s ease .55s both; }
+svg .grow { transform: scaleX(0); transform-box: fill-box; transform-origin: left center; }
+.slide.on svg .grow { animation: growX .7s ease .65s forwards; }
+.slide.on svg .grow.g2 { animation-delay: .8s; }
+.slide.on svg .grow.g3 { animation-delay: .95s; }
+@keyframes growX { to { transform: scaleX(1); } }
+svg .reveal { opacity: 0; }
+.slide.on svg .reveal { animation: fadeUp .45s ease .95s both; }
+@media (prefers-reduced-motion: reduce) {
+  .slide *, .slide { animation: none !important; }
+  svg .grow { transform: none; }
+  svg .reveal { opacity: 1; }
+}
+svg text { stroke: none; }
+svg g.axlab text { stroke: #fff; stroke-width: 6; paint-order: stroke; stroke-linejoin: round; }
+.card .ch, .card .ct, .plist li, .step .st, table.tbl th, table.tbl td,
+.s-msg, .s-point p, .split .sh, .split .st, .panel .formula-note { word-break: auto-phrase; }
+
+/* ---- 印刷(1枚=1ページのPDF) ---- */
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { background: #fff; overflow: visible; }
+  #stage { position: static; display: block; }
+  #deck { transform: none !important; box-shadow: none; width: 1280px; height: auto; overflow: visible; }
+  #counter { display: none; }
+  .slide { display: block !important; position: relative; inset: auto; width: 1280px; height: 720px;
+    break-after: page; overflow: hidden; }
+  /* fadeUp(fill:both)は印刷時に初期透明で印字されるため全面無効化 */
+  .slide *, .slide { animation: none !important; opacity: 1 !important; transform: none !important; }
+  svg .grow { transform: none !important; }
+  .slide.lect { display: flex !important; }
+  .s-point p, .s-bar, .step .sn, .plist li::before, .slide.lect, .card .cl {
+    print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- ============ ここからスライド。1枚 = <section class="slide"> ============ -->
+{{SLIDES}}
+<!-- ============ スライドここまで ============ -->
+
+</div></div>
+<div id="counter">1 / 1</div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  var counter = document.getElementById('counter');
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('on', k === i); });
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function fit() {
+    var s = Math.min(innerWidth / 1280, innerHeight / 720) * 0.98;
+    document.getElementById('deck').style.transform = 'scale(' + s + ')';
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    show(e.clientX < innerWidth * 0.25 ? i - 1 : i + 1);
+  });
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>

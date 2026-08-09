@@ -1,0 +1,20 @@
+{
+  "_comment": "ユニット毎の更新間隔と監修履歴。tools/maintenance.js が読み書きする",
+  "units": {
+    "B": {
+      "cadenceDays": 180,
+      "lastAudited": "2026-01-01",
+      "lastChanged": "2026-01-01"
+    },
+    "D": {
+      "cadenceDays": 180,
+      "lastAudited": "2026-01-01",
+      "lastChanged": "2026-01-01"
+    },
+    "F": {
+      "cadenceDays": 180,
+      "lastAudited": "2026-01-01",
+      "lastChanged": "2026-01-01"
+    }
+  }
+}

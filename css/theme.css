@@ -1,0 +1,23 @@
+/* ============================================================
+   共通デザイントークン(スライド・将来の教科書で共用)
+   アクセント色は管理ページの設定で --accent が上書きされる
+   ============================================================ */
+:root {
+  --accent: #7724EB;          /* メインの有彩色(設定で可変)— バー・一言・主役の強調 */
+  --accent2: #0F766E;         /* サブの有彩色(設定で可変)— 対比・第二要素のみ */
+  --ink: #1A1A1A;             /* メインテキスト */
+  --sub: #666666;             /* メッセージ・サブテキスト */
+  --faint: #999999;           /* キャプション */
+  --panel: #F6F6F8;           /* カード・図パネルの背景 */
+  --line: #E4E4E8;            /* 罫線 */
+  --border: #D8DAE0;          /* 枠線 */
+  --accent-bg: color-mix(in srgb, var(--accent) 9%, #ffffff);
+  --accent2-bg: color-mix(in srgb, var(--accent2) 9%, #ffffff);
+  --font: "M PLUS Rounded 1c", "BIZ UDPGothic", "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
+  /* 減衰スプリング相当の収束カーブ(オーバーシュート無し)。UIの動きはこれに統一 */
+  --ease-settle: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: var(--font); font-feature-settings: "palt"; }
+button { font-family: inherit; cursor: pointer; }

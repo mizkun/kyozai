@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#047857">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<title data-page="Podcast">Podcast — AIの教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ds.css">
+<script src="site.config.js"></script>
+<script src="js/brand.js"></script>
+<style>
+  .pwrap { max-width: 560px; margin: 0 auto; padding: 88px 20px 120px; }
+  .np { text-align: center; padding: 30px 26px 26px; }
+  .np .art { width: 116px; height: 116px; border-radius: 26px; background: var(--brand); display: grid; place-items: center; margin: 0 auto 16px; }
+  .np .art svg { width: 44px; height: 44px; color: #fff; stroke-width: 1.5; }
+  .np .kick { font-size: 11.5px; color: var(--faint); }
+  .np h1 { font-size: 19px; margin: 5px 0 3px; }
+  .np .sub { font-size: 11.5px; color: var(--sub); }
+  .seek { width: 100%; margin: 18px 0 2px; accent-color: var(--brand); height: 4px; cursor: pointer; }
+  .times { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .ctl { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 14px; }
+  .ctl .sk { background: none; border: none; color: var(--ink); display: grid; place-items: center; padding: 8px; border-radius: 50%; }
+  .ctl .sk:hover { background: #F1F3EF; }
+  .ctl .sk svg { width: 22px; height: 22px; }
+  .ctl .pp { width: 58px; height: 58px; border-radius: 50%; background: var(--brand); color: #fff; border: none; display: grid; place-items: center; box-shadow: 0 6px 18px -6px rgba(4, 120, 87, .5); }
+  .ctl .pp:hover { background: var(--brand-deep); }
+  .ctl .pp svg { width: 22px; height: 22px; }
+  .opts { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+  .spd { font-size: 12px; color: var(--sub); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 13px; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .auto { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--brand); background: none; border: none; }
+  .auto .sw { width: 34px; height: 19px; border-radius: 999px; background: #D4D8D2; position: relative; transition: background .16s; }
+  .auto .sw i { position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: left .16s; }
+  .auto.on .sw { background: var(--brand); }
+  .auto.on .sw i { left: 17px; }
+  .auto.off { color: var(--sub); font-weight: 400; }
+  .note { text-align: center; font-size: 11.5px; color: var(--faint); margin-top: 12px; min-height: 1.2em; }
+  .q-head { margin: 26px 2px 8px; }
+  .q-t { font-size: 11.5px; font-weight: 700; color: var(--faint); letter-spacing: .08em; }
+  .q-reason { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .q .row { display: flex; align-items: center; gap: 11px; padding: 12px 16px; border-top: 1px solid #F3F2F0; cursor: pointer; transition: background .15s; }
+  .q .row:hover { background: #FAFBF9; }
+  .q .row:first-child { border-top: none; }
+  .q .n { flex: none; width: 22px; font-size: 11px; color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  .q .row.cur .n svg { width: 13px; height: 13px; color: var(--brand); }
+  .q .nm { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q .row.cur .nm { font-weight: 700; color: var(--brand); }
+  .q .g { flex: none; font-size: 10.5px; color: var(--faint); }
+  .q .done-mark { flex: none; width: 13px; height: 13px; color: var(--brand); }
+  @media (max-width: 768px) {
+    .pwrap { padding-top: 78px; }
+  }
+</style>
+<script>window.AUTH_REQUIRE = 'member';</script>
+<script src="js/auth-decide.js"></script>
+<script src="js/auth-gate.js"></script>
+</head>
+<body class="ds">
+
+<div id="shell-top"></div>
+
+<div class="pwrap">
+  <div class="ds-card np" id="np"></div>
+  <div class="q-head">
+    <div class="q-t">次に再生</div>
+    <div class="q-reason" id="queue-reason"></div>
+  </div>
+  <div class="q" id="queue"></div>
+</div>
+
+<div id="shell-bottom"></div>
+<audio id="pl" preload="metadata"></audio>
+
+<script>window.DECK = window.DECK || {};</script>
+<script src="content/registry.js"></script>
+<script src="content/courses.js"></script>
+<script src="content/pod-index.js"></script>
+<script src="js/icons.js"></script>
+<script>window.NO_MINI = true;</script>
+<script src="js/learner.js"></script>
+<script src="js/deck-spec.js"></script>
+<script src="js/deck-store.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.DECK, L = window.LEARN, esc = L.esc;
+  const shell = L.shell('podcast');
+  document.getElementById('shell-top').innerHTML = shell.top;
+  document.getElementById('shell-bottom').innerHTML = shell.bottom;
+
+  const NEWS = { news: true, id: '__news', name: '最新ニュース', genre: '週次ニュース' };
+  const srcOf = (it) => it.news ? 'out/audio/news/latest.mp3' : 'out/audio/podcast/' + it.id + '.mp3';
+
+  /* ---- キュー構築: 内部順序表を使い、コース名はユーザー向けに出さない ---- */
+  function activeCourse() {
+    const cs = D.courses || [];
+    return cs.find((c) => c.id === localStorage.getItem('activeCourse')) || cs[0];
+  }
+  function unitItems(seq) { return seq.filter((u) => L.regById[u]).map((u) => L.regById[u]); }
+  // 研修セット再生用: 音声が実在するユニットだけに絞る(デモ・ワークは音声が無い)
+  const podSet = D.podIndex ? new Set(D.podIndex) : null;
+  const hasAudio = (u) => !podSet || podSet.has(u);
+  function courseQueue(startId) {
+    const active = activeCourse();
+    if (!startId) {
+      const units = (active ? active.units : []).filter((u) => L.regById[u]);
+      startId = units.find((u) => !L.progress.has(u)) || units[0];
+      if (!startId) return [];
+      return unitItems(active.units.slice(active.units.indexOf(startId)));
+    }
+    if (active && active.units.includes(startId)) {
+      return unitItems(active.units.slice(active.units.indexOf(startId)));
+    }
+    const r = L.regById[startId];
+    if (!r) return [];
+    const gu = D.registry.filter((x) => x.genre === r.genre).map((x) => x.id);
+    return unitItems(gu.slice(gu.indexOf(startId)));
+  }
+  function queueReason(startId, fromNews, restored) {
+    if (restored) return '前回の再生位置から復元しています';
+    const active = activeCourse();
+    if (fromNews) return 'ニュースのあと、未読章を順番に再生します';
+    if (!startId) return '未読章から順番に再生します';
+    if (active && active.units.includes(startId)) return '関連する学習順で、この章から再生します';
+    const r = L.regById[startId];
+    return r ? '同じジャンル「' + r.genre + '」の章を、この章から順番に再生します' : '';
+  }
+  /* ---- 再生状態の保存/復元(ミニプレイヤーと共有: podState) ---- */
+  const KEY = 'podState';
+  const hm = location.hash.match(/^#(?:u=([A-Za-z0-9-]+)|news|list=([A-Za-z0-9,\-]+)|deck=([A-Za-z0-9]+))$/);
+  let items = null, startPos = 0, startT = 0;
+  let reason = '';
+  let deckPending = false; // GUID解決待ちの間は既定キューに落とさない
+  if (hm) {
+    if (location.hash === '#news') {
+      items = [NEWS].concat(courseQueue(null));
+      reason = queueReason(null, true, false);
+    } else if (hm[2]) {
+      // #list=B,D,… 研修セットの構成をそのままプレイリストに(研修セット作成の予習導線から)
+      items = unitItems(hm[2].split(',').filter((v, i, a) => hasAudio(v) && a.indexOf(v) === i));
+      reason = '研修セットの構成順で再生します(音声のある章のみ)';
+    } else if (hm[3]) {
+      // #deck=<guid> 研修セットのGUID(/podcast/<guid> の受け口)。ローカル→Firestoreで解決
+      items = [];
+      deckPending = true;
+      reason = '研修セットを読み込んでいます…';
+      window.DECKSTORE.fetchDeck(hm[3]).then((p) => {
+        const ids = p && p.spec
+          ? window.DECKSPEC.parseSpec(p.spec).filter((e) => e.unit && hasAudio(e.unit)).map((e) => e.unit).filter((v, i, a) => a.indexOf(v) === i)
+          : [];
+        items = ids.length ? unitItems(ids) : courseQueue(null);
+        document.getElementById('queue-reason').textContent =
+          ids.length ? '研修セットの構成順で再生します(音声のある章のみ)' : 'セットが見つからないため、未読の章から再生します';
+        load(0);
+      });
+    } else {
+      items = courseQueue(hm[1]);
+      reason = queueReason(hm[1], false, false);
+    }
+  } else {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (st && Array.isArray(st.ids) && st.ids.length && Date.now() - (st.ts || 0) < 24 * 3600 * 1000) {
+      const restored = st.ids.map((id) => id === '__news' ? NEWS : L.regById[id]).filter(Boolean);
+      if (restored.length) {
+        items = restored;
+        startPos = Math.min(st.pos || 0, restored.length - 1);
+        startT = st.t || 0;
+        reason = queueReason(null, false, true);
+      }
+    }
+  }
+  if ((!items || !items.length) && !deckPending) {
+    items = courseQueue(null);
+    reason = queueReason(null, false, false);
+  }
+  document.getElementById('queue-reason').textContent = reason;
+  function saveState(paused) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        ids: items.map((it) => it.news ? '__news' : it.id),
+        pos: pos,
+        t: pl.currentTime || 0,
+        paused: paused != null ? paused : pl.paused,
+        ts: Date.now(),
+      }));
+    } catch (e) {}
+  }
+
+  const pl = document.getElementById('pl');
+  const npEl = document.getElementById('np');
+  const qEl = document.getElementById('queue');
+  let pos = 0;
+  let autoNext = localStorage.getItem('podAutoNext') !== '0';
+  const SPD = [1, 1.1, 1.25, 1.5];
+  const spd = () => +(localStorage.getItem('narSpeed') || 1) || 1;
+
+  const fmt = (s) => {
+    if (!isFinite(s)) return '0:00';
+    s = Math.max(0, Math.round(s));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  function renderNP() {
+    const it = items[pos];
+    if (!it) { npEl.innerHTML = '<p style="color:var(--faint);font-size:13px">再生できるPodcastがありません</p>'; return; }
+    const kick = it.news ? it.genre : (it.genre + ' · ' + (pos + 1) + '/' + items.length);
+    npEl.innerHTML =
+      '<div class="art">' + ICON('phones') + '</div>' +
+      '<div class="kick">' + esc(kick) + '</div>' +
+      '<h1>' + esc(it.name) + '</h1>' +
+      '<div class="sub">' + (it.news ? '毎週更新' : 'Podcast(対話解説)') + '</div>' +
+      '<input type="range" class="seek" id="seek" min="0" max="100" step="0.1" value="0">' +
+      '<div class="times"><span id="t-cur">0:00</span><span id="t-rest">-0:00</span></div>' +
+      '<div class="ctl">' +
+        '<button class="sk" id="b-prev" title="前へ">' + ICON('prev', 'icf') + '</button>' +
+        '<button class="pp" id="b-play" title="再生/一時停止">' + ICON('play', 'icf') + '</button>' +
+        '<button class="sk" id="b-next" title="次へ">' + ICON('next', 'icf') + '</button>' +
+      '</div>' +
+      '<div class="opts">' +
+        '<button class="spd" id="b-spd">' + spd() + '×</button>' +
+        '<button class="auto ' + (autoNext ? 'on' : 'off') + '" id="b-auto"><span class="sw"><i></i></span>連続再生 ' + (autoNext ? 'ON' : 'OFF') + '</button>' +
+      '</div>' +
+      '<div class="note" id="note">' + (autoNext ? '聴き終わると自動で次へ。読了も自動で記録されます' : '') + '</div>';
+    bindNP();
+  }
+
+  function bindNP() {
+    const seek = document.getElementById('seek');
+    document.getElementById('b-play').onclick = toggle;
+    document.getElementById('b-prev').onclick = () => jump(pos - 1, true);
+    document.getElementById('b-next').onclick = () => jump(pos + 1, true);
+    document.getElementById('b-spd').onclick = () => {
+      const next = SPD[(SPD.indexOf(spd()) + 1) % SPD.length] || 1;
+      localStorage.setItem('narSpeed', next);
+      pl.playbackRate = next;
+      document.getElementById('b-spd').textContent = next + '×';
+    };
+    document.getElementById('b-auto').onclick = () => {
+      autoNext = !autoNext;
+      localStorage.setItem('podAutoNext', autoNext ? '1' : '0');
+      renderNP(); paintPlay();
+    };
+    seek.oninput = () => { if (isFinite(pl.duration)) pl.currentTime = pl.duration * seek.value / 100; };
+  }
+
+  function renderQueue() {
+    qEl.innerHTML = items.map((it, i) => {
+      const cur = i === pos;
+      const done = !it.news && L.progress.has(it.id);
+      return '<div class="row ' + (cur ? 'cur' : '') + '" data-i="' + i + '">' +
+        '<span class="n">' + (cur ? ICON('play', 'icf') : (i + 1)) + '</span>' +
+        '<span class="nm">' + esc(it.name) + '</span>' +
+        (done ? '<svg class="icf done-mark"><use href="#i-bookmark"/></svg>' : '') +
+        '<span class="g">' + esc(it.news ? '' : it.genre) + '</span></div>';
+    }).join('');
+    qEl.querySelectorAll('.row').forEach((r) => { r.onclick = () => jump(+r.dataset.i, true); });
+  }
+
+  function paintPlay() {
+    const b = document.getElementById('b-play');
+    if (b) b.innerHTML = ICON(pl.paused ? 'play' : 'pause', 'icf');
+  }
+
+  function load(i) {
+    pos = Math.max(0, Math.min(items.length - 1, i));
+    const it = items[pos];
+    if (!it) return;
+    pl.src = srcOf(it);
+    pl.playbackRate = spd();
+    renderNP(); renderQueue(); mediaSession(it); saveState();
+  }
+  function jump(i, play) {
+    if (i < 0 || i >= items.length) return;
+    load(i);
+    if (play) pl.play().catch(() => {});
+  }
+  function toggle() {
+    if (pl.paused) pl.play().catch(() => {});
+    else pl.pause();
+  }
+
+  /* ---- 再生イベント ---- */
+  pl.addEventListener('play', () => { paintPlay(); saveState(false); });
+  pl.addEventListener('pause', () => { paintPlay(); saveState(true); });
+  pl.addEventListener('timeupdate', () => {
+    const seek = document.getElementById('seek');
+    if ((pl.currentTime | 0) % 3 === 0) saveState();
+    if (seek && isFinite(pl.duration) && pl.duration > 0) {
+      seek.value = (pl.currentTime / pl.duration * 100).toFixed(1);
+      document.getElementById('t-cur').textContent = fmt(pl.currentTime);
+      document.getElementById('t-rest').textContent = '-' + fmt(pl.duration - pl.currentTime);
+    }
+  });
+  pl.addEventListener('ended', () => {
+    const it = items[pos];
+    if (it && !it.news) { L.progress.mark(it.id, 'podcast'); L.progress.setDone(it.id); renderQueue(); }
+    if (autoNext && pos < items.length - 1) jump(pos + 1, true);
+    else paintPlay();
+  });
+  pl.addEventListener('error', () => {
+    const note = document.getElementById('note');
+    if (note) note.textContent = 'この章のPodcastは準備中です' + (autoNext && pos < items.length - 1 ? ' — 次へ進みます' : '');
+    if (autoNext && pos < items.length - 1) setTimeout(() => jump(pos + 1, true), 1200);
+  });
+
+  /* ---- Media Session(ロック画面・イヤホン操作) ---- */
+  function mediaSession(it) {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: it.name,
+      artist: ((window.SITE && window.SITE.name) || '') + ' Podcast',
+      artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
+    });
+    navigator.mediaSession.setActionHandler('play', () => pl.play().catch(() => {}));
+    navigator.mediaSession.setActionHandler('pause', () => pl.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => jump(pos - 1, true));
+    navigator.mediaSession.setActionHandler('nexttrack', () => jump(pos + 1, true));
+    try {
+      navigator.mediaSession.setActionHandler('seekto', (e) => { if (e.seekTime != null) pl.currentTime = e.seekTime; });
+    } catch (e) {}
+  }
+
+  L.progress.onChange(renderQueue);
+  load(startPos);
+  if (startT > 3) {
+    const once = () => {
+      pl.currentTime = Math.min(startT, isFinite(pl.duration) ? pl.duration - 1 : startT);
+      pl.removeEventListener('loadedmetadata', once);
+    };
+    pl.addEventListener('loadedmetadata', once);
+  }
+})();
+</script>
+</body>
+</html>
