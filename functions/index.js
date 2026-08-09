@@ -19,22 +19,20 @@ setGlobalOptions({ region: process.env.REGION || 'asia-northeast1', maxInstances
 
 // 設定は site.config.js が正。tools/gen-config.js が functions/.env を生成する
 const BUCKET = process.env.CONTENT_BUCKET || '';
-const OWNERS = String(process.env.OWNERS || '').split(',').map(s => s.trim()).filter(Boolean);
-const ALLOWED_ROLES = ['owner', 'trainer', 'member'];
+const OWNERS = String(process.env.OWNERS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const AUTH_MODE = process.env.AUTH_MODE || 'allowlist';
+const DOMAINS = String(process.env.AUTH_DOMAINS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const { decideAllowed } = require('./authorize.js');
 const SESSION_DAYS = 14;
 
-// 未ログインでも配信するもの(ログインページの実物デモが使う分のみ)
-// - registry.js: 教材名カタログ(LPの「102本の教材」一覧)。本文は含まない
-// - modules/F.js + F音声3本: LPの授業デモ(auth-gate.js LP_SLIDE_IDS と対応)
-// - news/latest.mp3: LPのPodcastデモ
-const PUBLIC_PATHS = new Set([
-  'data/registry.js',
-  'data/modules/F.js',
-  'out/audio/news/latest.mp3',
-  'out/audio/F/F-1.mp3',
-  'out/audio/F/F-2.mp3',
-  'out/audio/F/F-5.mp3',
-]);
+// コンテンツと音声の置き場。site.config.js から tools/gen-config.js が .env に書く
+const CONTENT_DIR = process.env.CONTENT_DIR || 'data';
+const AUDIO_DIR = process.env.AUDIO_DIR || 'out/audio';
+// 未ログインでも配信するもの(ログインページの実物デモが使う分のみ)。
+// site.config.js の landing.publicPaths が正
+const PUBLIC_PATHS = new Set(
+  String(process.env.PUBLIC_PATHS || '').split(',').map(s => s.trim()).filter(Boolean)
+);
 
 const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
@@ -78,11 +76,12 @@ exports.api = onRequest({ cors: false }, async (req, res) => {
     }
     const idToken = (req.body && req.body.idToken) || '';
     const decoded = await admin.auth().verifyIdToken(idToken);
-    const email = String(decoded.email || '').toLowerCase();
-    let allowed = OWNERS.includes(email);
+    // 判定は functions/authorize.js の純関数が正(テスト: tests/authorize.test.js)
+    const authCfg = { mode: AUTH_MODE, owners: OWNERS, domains: DOMAINS };
+    let allowed = decideAllowed(decoded, authCfg, null);
     if (!allowed) {
       const doc = await admin.firestore().doc(`users/${decoded.uid}`).get();
-      allowed = doc.exists && ALLOWED_ROLES.includes(doc.get('role'));
+      allowed = decideAllowed(decoded, authCfg, doc.exists ? doc.get('role') : null);
     }
     if (!allowed) { res.status(403).json({ error: 'not allowed' }); return; }
     const expiresIn = SESSION_DAYS * 24 * 3600 * 1000;
@@ -142,7 +141,8 @@ function serveStream(res, ext, size, range, open) {
 exports.content = onRequest({ cors: false }, async (req, res) => {
   // Hosting rewrite からの相対パス(/data/... /out/audio/...)
   const rel = decodeURIComponent((req.path || '').replace(/^\/+/, ''));
-  const ok = /^(data\/[\w./-]+|out\/audio\/[\w./-]+)$/.test(rel) && !rel.includes('..');
+  const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ok = new RegExp(`^(${esc(CONTENT_DIR)}|${esc(AUDIO_DIR)})/[\\w./-]+$`).test(rel) && !rel.includes('..');
   if (!ok) { res.status(400).json({ error: 'bad path' }); return; }
 
   if (!PUBLIC_PATHS.has(rel)) {

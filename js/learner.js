@@ -12,7 +12,8 @@
 
   // 機能のオンオフ(site.config.js の modules)。未指定は有効
   var MODS = (window.SITE && window.SITE.modules) || {};
-  var on = function (k) { return MODS[k] !== false; };
+  // unitRow() 内のローカル変数 on と衝突しない名前にする
+  var modOn = function (k) { return MODS[k] !== false; };
   var COPY = (window.SITE && window.SITE.copy) || {};
 
   var esc = function (s) {
@@ -131,8 +132,8 @@
       '<div class="name">' + esc(r.name) + '<small>' + esc(r.lead || '') + '</small></div>' +
       '<div class="acts">' +
         '<a href="textbook.html#ch=' + esc(id) + '">教科書</a>' +
-        (on('watch') ? '<a href="watch.html#watch=' + esc(id) + '">授業</a>' : '') +
-        (on('podcast') ? '<a href="podcast.html#u=' + esc(id) + '">Podcast</a>' : '') +
+        (modOn('watch') ? '<a href="watch.html#watch=' + esc(id) + '">授業</a>' : '') +
+        (modOn('podcast') ? '<a href="podcast.html#u=' + esc(id) + '">Podcast</a>' : '') +
       '</div></div>';
   }
 
@@ -205,7 +206,7 @@
      検索バーは全ページ共通。ホーム=その場絞り込み(教科書本文まで検索) /
      その他=Enterでホームの検索(index.html#q=)へ */
   function shell(active) {
-    var hasSearch = on('search');
+    var hasSearch = modOn('search');
     var widthClass = active === 'podcast' ? ' player' : '';
     var placeholder = active === 'home'
       ? (COPY.searchHome || '教材・本文を探す')
@@ -220,7 +221,7 @@
         center +
         '<span class="ds-account"><button class="ds-avatar" id="ds-avatar" type="button" aria-label="アカウントメニュー"></button>' +
         '<span class="ds-menu" id="ds-account-menu"><a href="records.html">学習の記録</a><a href="changelog.html">更新履歴</a>' +
-        (on('admin') ? '<a href="admin/">研修セット作成</a>' : '') +
+        (modOn('admin') ? '<a href="admin/">研修セット作成</a>' : '') +
         ((window.SITE && window.SITE.auth && window.SITE.auth.provider === 'none') ? '' : '<button type="button" id="ds-logout">ログアウト</button>') +
         '</span></span></div></div>',
       bottom: '',

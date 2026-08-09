@@ -185,7 +185,7 @@
   function renderEpisode(ep) {
     const articles = ep.articles || [];
 
-    L.audioUI(document.getElementById('news-player'), (issue && issue.audio) || 'out/audio/news/latest.mp3', {
+    L.audioUI(document.getElementById('news-player'), (issue && issue.audio) || (((window.SITE && window.SITE.content && window.SITE.content.audioRoot) || 'out/audio') + '/news/latest.mp3'), {
       title: ep.title || '最新ニュース',
     });
     const pod = document.querySelector('.news-audio a');

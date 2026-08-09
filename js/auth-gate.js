@@ -29,7 +29,8 @@
   // ローカルファイル(検収スクショ・開発プレビュー)はゲート対象外。ホスティング配信時のみ有効
   if (location.protocol === 'file:') { announce(null, 'owner'); return; }
 
-  // 設定は site.config.js が正(未読込でも動くよう既定値を持つ)
+  // 設定は site.config.js が正。読み込みに失敗した場合は認可情報が無いので
+  // フェイルクローズ(ログイン画面のまま先へ進ませない)
   var CFG = (window.SITE && window.SITE.auth) || {};
   var NAME = (window.SITE && window.SITE.name) || '';
   var COPYRIGHT = (window.SITE && window.SITE.copyright) || '';
@@ -673,11 +674,15 @@
       if (!user) { clearRoleCache(); loginScreen(); return; }
       var email = (user.email || '').toLowerCase();
       if (OWNERS.indexOf(email) >= 0) { allow(user, 'owner'); return; }
-      // ドメイン許可モード: Workspaceの hd クレームが許可ドメインなら member として通す
+      // ドメイン許可モード / ログインのみモード。
+      // ここはUIゲートに過ぎない。配信の可否は functions/index.js が
+      // 「Googleサインイン + メール検証済み + 許可ドメイン」を検証して決める。
+      // クライアントを騙してもコンテンツは 401/403 になる
       if (CFG.mode === 'domain' && (CFG.domains || []).length) {
         var dom = email.split('@')[1] || '';
         if (CFG.domains.indexOf(dom) >= 0) { allow(user, 'member'); return; }
       }
+      if (CFG.mode === 'open') { allow(user, 'member'); return; }
       var ref = firebase.firestore().collection('users').doc(user.uid);
       ref.get().then(function (snap) {
         if (!snap.exists) {

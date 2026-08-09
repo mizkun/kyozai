@@ -13,6 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source tools/site-config.sh
+node tools/gen-config.js   # functions/.env と rules を設定から作り直す
 PROJECT="$SITE_PROJECT"
 BUCKET="gs://$SITE_BUCKET"
 REGION="$SITE_REGION"
@@ -43,16 +44,16 @@ if ! gcloud storage buckets describe "$BUCKET" --project "$PROJECT" >/dev/null 2
     --location "$REGION" --uniform-bucket-level-access --public-access-prevention
   echo "  作成: $BUCKET(非公開)"
 fi
-gcloud storage rsync --recursive --delete-unmatched-destination-objects data "$BUCKET/data"
-gcloud storage rsync --recursive --delete-unmatched-destination-objects out/audio "$BUCKET/out/audio"
+gcloud storage rsync --recursive --delete-unmatched-destination-objects "$SITE_CONTENT" "$BUCKET/$SITE_CONTENT"
+gcloud storage rsync --recursive --delete-unmatched-destination-objects "$SITE_AUDIO" "$BUCKET/$SITE_AUDIO"
 echo "  同期完了"
 
 echo "== 3. インデックス再生成 =="
 node tools/gen-tb-index.js
 node tools/gen-pod-index.js
 node tools/gen-search-index.js
-# インデックスも data/ 配下なので再同期
-gcloud storage rsync --recursive data "$BUCKET/data"
+# インデックスもコンテンツ配下なので再同期
+gcloud storage rsync --recursive "$SITE_CONTENT" "$BUCKET/$SITE_CONTENT"
 
 echo "== 4. Functions依存の導入 =="
 (cd functions && npm install --no-audit --no-fund)

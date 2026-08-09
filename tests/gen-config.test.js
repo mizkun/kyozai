@@ -21,7 +21,7 @@ const site = {
   description: '説明文',
   lang: 'ja',
   brand: { accent: '#123456', bg: '#FEDCBA' },
-  auth: { owners: ['a@example.com', 'b@example.com'] },
+  auth: { owners: ['a@example.com', 'b@example.com'], mode: 'domain', domains: ['example.co.jp'] },
   deploy: { contentBucket: 'my-bucket', region: 'asia-northeast1' },
 };
 
@@ -39,6 +39,8 @@ assert.ok(Array.isArray(m.icons) && m.icons.length >= 2, 'アイコンを持つ'
 // ---- functions/.env ----
 const env = buildFunctionsEnv(site);
 assert.match(env, /^OWNERS=a@example\.com,b@example\.com$/m, 'OWNERSはカンマ区切り');
+assert.match(env, /^AUTH_MODE=domain$/m, 'モードをFunctionsへ渡す');
+assert.match(env, /^AUTH_DOMAINS=example\.co\.jp$/m, '許可ドメインをFunctionsへ渡す');
 assert.match(env, /^CONTENT_BUCKET=my-bucket$/m);
 assert.match(env, /^REGION=asia-northeast1$/m);
 assert.ok(!/\n\n\n/.test(env), '余分な空行を作らない');
@@ -73,6 +75,48 @@ assert.ok(none.includes(MARK_BEGIN) && none.includes(MARK_END), 'マーカーは
 
 // マーカーが無いテキストはエラー(黙って何もしないと事故になる)
 assert.throws(() => patchRules('no markers here', site.auth.owners), /マーカー/, 'マーカー無しはエラー');
+
+// マーカーが複数組あるとエラー(先頭だけ置換して古い条件を残すと認可が壊れる)
+const dupe = rules + '\n' + rules;
+assert.throws(() => patchRules(dupe, site.auth.owners), /マーカー/, 'マーカー重複はエラー');
+
+// rules文字列を壊す文字を含むメールは拒否する(黙って壊れたrulesを吐かない)
+for (const bad of ["o'connor@example.com", 'a"b@example.com', 'x\\y@example.com', 'a\nb@example.com']) {
+  assert.throws(() => patchRules(rules, [bad]), /オーナー/, `不正なメールを拒否: ${JSON.stringify(bad)}`);
+}
+// 正当なメールは通る
+assert.doesNotThrow(() => patchRules(rules, ['a.b+c-d_e@sub.example.co.jp']), '通常のメールは通る');
+
+// ---- firebase.json のコンテンツ経路 ----
+// content.root を変えたら、Hostingのrewrite(Functionsへ転送)とignore(静的公開の除外)が
+// 追従しなければならない。ここがズレると保護対象が静的配信されてゲートを迂回する
+const { patchHosting } = require('../tools/gen-config.js');
+const hostingSrc = JSON.stringify({
+  hosting: {
+    public: '.',
+    rewrites: [
+      { source: '/api/**', function: { functionId: 'api', region: 'asia-northeast1' } },
+      { source: '/data/**', function: { functionId: 'content', region: 'asia-northeast1' } },
+      { source: '/out/audio/**', function: { functionId: 'content', region: 'asia-northeast1' } },
+      { source: '/lecture/**', destination: '/go.html' },
+    ],
+    ignore: ['firebase.json', 'data/**', 'out/**', 'tools/**'],
+  },
+}, null, 2) + '\n';
+
+const hosted = JSON.parse(patchHosting(hostingSrc, { root: 'content', audioRoot: 'media/audio' }, 'asia-northeast1'));
+const rw = hosted.hosting.rewrites.filter(r => r.function && r.function.functionId === 'content').map(r => r.source);
+assert.deepStrictEqual(rw, ['/content/**', '/media/audio/**'], 'rewriteがcontent.rootに追従する');
+assert.ok(hosted.hosting.rewrites.some(r => r.source === '/api/**'), 'api rewriteは保持');
+assert.ok(hosted.hosting.rewrites.some(r => r.source === '/lecture/**'), '無関係なrewriteは保持');
+assert.ok(hosted.hosting.ignore.includes('content/**'), 'ignoreにcontent配下が入る');
+assert.ok(hosted.hosting.ignore.includes('media/**'), 'ignoreに音声のトップ階層が入る');
+assert.ok(!hosted.hosting.ignore.includes('data/**'), '古いパスのignoreは消える');
+assert.ok(hosted.hosting.ignore.includes('tools/**'), '無関係なignoreは保持');
+// 冪等
+assert.strictEqual(patchHosting(patchHosting(hostingSrc, { root: 'content', audioRoot: 'media/audio' }, 'asia-northeast1'),
+  { root: 'content', audioRoot: 'media/audio' }, 'asia-northeast1'),
+  patchHosting(hostingSrc, { root: 'content', audioRoot: 'media/audio' }, 'asia-northeast1'), 'patchHostingは冪等');
 
 // ---- 実ファイルが site.config.js と同期しているか ----
 const real = require('../site.config.js');

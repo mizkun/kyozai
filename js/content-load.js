@@ -14,13 +14,20 @@
   window.DECK = window.DECK || {};
   var pending = {};
 
-  function inject(src) {
+  var failed = [];
+
+  // optional=true の種別だけ欠品を許す。スライド本体(modules)の取りこぼしは
+  // 「教材が未作成」に見えてしまうので、握り潰さず記録して呼び出し側へ返す
+  function inject(src, optional) {
     if (!pending[src]) {
       pending[src] = new Promise(function (resolve) {
         var s = document.createElement('script');
         s.src = src;
-        s.onload = resolve;
-        s.onerror = function () { resolve(); }; // 欠品は許容(教科書やPodcastが無いユニットがある)
+        s.onload = function () { resolve(true); };
+        s.onerror = function () {
+          if (!optional) failed.push(src);
+          resolve(false);
+        };
         document.head.appendChild(s);
       });
     }
@@ -33,12 +40,19 @@
     var root = cfg.root || 'data';
     var reg = window.DECK.registry || [];
     var dirs = kinds || ['modules', 'scripts'];
-    var srcs = [];
+    var jobs = [];
     reg.forEach(function (r) {
-      dirs.forEach(function (d) { srcs.push(root + '/' + d + '/' + r.id + '.js'); });
+      dirs.forEach(function (d) { jobs.push([root + '/' + d + '/' + r.id + '.js', d !== 'modules']); });
     });
-    return Promise.all(srcs.map(inject));
+    failed = [];
+    return Promise.all(jobs.map(function (j) { return inject(j[0], j[1]); })).then(function () {
+      if (failed.length) {
+        // 起動は止めない(残りの教材は使える)が、黙って欠けるのが一番まずいので必ず出す
+        console.error('[content-load] 必須コンテンツの読み込みに失敗: ' + failed.length + '件', failed);
+      }
+      return { failed: failed.slice() };
+    });
   }
 
-  window.CONTENT = { loadAll: loadAll, inject: inject };
+  window.CONTENT = { loadAll: loadAll, inject: inject, failures: function () { return failed.slice(); } };
 })();

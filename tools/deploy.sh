@@ -9,8 +9,8 @@ node tools/gen-pod-index.js
 node tools/gen-search-index.js
 # コンテンツ保護切替済み(2026-07-15): data/ と out/audio/ の配信正本は非公開GCSバケット。
 # Hostingは静的ページのみなので、教材更新はこのrsyncで届く(差分のみ転送・失敗時はset -eで中断)
-gcloud storage rsync --recursive --delete-unmatched-destination-objects data "gs://$SITE_BUCKET/data"
-gcloud storage rsync --recursive --delete-unmatched-destination-objects out/audio "gs://$SITE_BUCKET/out/audio"
+gcloud storage rsync --recursive --delete-unmatched-destination-objects "$SITE_CONTENT" "gs://$SITE_BUCKET/$SITE_CONTENT"
+gcloud storage rsync --recursive --delete-unmatched-destination-objects "$SITE_AUDIO" "gs://$SITE_BUCKET/$SITE_AUDIO"
 firebase deploy --only hosting --project "$SITE_PROJECT" 2>&1 | grep -E "Hosting URL|Error" | tail -1
 SITE_PROJECT="$SITE_PROJECT" node - <<'JS'
 const {execSync}=require('child_process');

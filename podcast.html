@@ -96,7 +96,8 @@
   document.getElementById('shell-bottom').innerHTML = shell.bottom;
 
   const NEWS = { news: true, id: '__news', name: '最新ニュース', genre: '週次ニュース' };
-  const srcOf = (it) => it.news ? 'out/audio/news/latest.mp3' : 'out/audio/podcast/' + it.id + '.mp3';
+  const AROOT = ((window.SITE && window.SITE.content && window.SITE.content.audioRoot) || 'out/audio');
+  const srcOf = (it) => it.news ? AROOT + '/news/latest.mp3' : AROOT + '/podcast/' + it.id + '.mp3';
 
   /* ---- キュー構築: 内部順序表を使い、コース名はユーザー向けに出さない ---- */
   function activeCourse() {

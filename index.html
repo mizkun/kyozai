@@ -122,7 +122,12 @@
 
   document.addEventListener('authready', (ev) => {
     const u = ev.detail && ev.detail.user;
-    if (u && !localStorage.getItem('onboarded')) location.href = 'welcome.html';
+    // 診断が無効(modules.onboarding:false / 設問ゼロ)なら送らない。送るとwelcomeが
+    // ここへ戻してリダイレクトループになる
+    const OB = (window.SITE && window.SITE.onboarding) || {};
+    const obOn = ((window.SITE && window.SITE.modules) || {}).onboarding !== false
+      && (OB.questions || []).length > 0;
+    if (obOn && u && !localStorage.getItem('onboarded')) location.href = 'welcome.html';
   });
 
   const latestIssueId = D.latestNewsIssue || (D.newsIssues && D.newsIssues[0] && D.newsIssues[0].id) || '';
@@ -155,7 +160,7 @@
     if (!indexP) {
       indexP = new Promise((resolve) => {
         const s = document.createElement('script');
-        s.src = 'data/search-index.js';
+        s.src = ((window.SITE && window.SITE.content && window.SITE.content.root) || 'data') + '/search-index.js';
         s.onload = resolve;
         s.onerror = resolve; // 索引が無くてもタイトル検索は生きる
         document.head.appendChild(s);
