@@ -1,4 +1,4 @@
-.env
+/.env
 node_modules/
 .DS_Store
 .firebase/
@@ -6,9 +6,10 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 
-# 生成物のうち、設定由来で秘匿でもないもの(manifest.json / 索引)は
-# クローンしてすぐ動くようにコミットする。tools/gen-config.js --check が同期を検査する
-functions/.env
+# 生成物(manifest.json / functions/.env / 索引)はコミットする。
+# いずれも site.config.js 由来で秘匿情報を含まず、クローンしてすぐ動くほうが良いため。
+# tools/gen-config.js --check が設定との同期を検査する。
+# APIキーなどの秘匿情報はリポジトリ直下の .env に置くこと(上で除外済み)。
 
 # 音声は容量が大きいのでコミットしない(tools/tts*.js で再生成できる)
 out/audio/
