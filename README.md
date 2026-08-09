@@ -48,15 +48,18 @@ python3 -m http.server 8080     # → http://localhost:8080 でサンプル教�
 - `content-update` — 業界動向の調査と保守DBの期限を突き合わせ、影響教材を更新して独立検収にかける
 - `talk-to-slides` — 口頭のメモを裏取りしてスライドにする
 
-## 社内利用について
+## 公開されていない資料を情報源にする
 
-社内ドキュメントを情報源にする場合、「一次ソースURLを必須にする」という公開情報向けの規律は
-機能しません。`site.config.js` の `authoring.verify.mode` を `internal` にすると、
+Web上に無い資料 — 仕様書、議事録、Wiki、コードベース — を元に教材を作るとき、
+「一次ソースURLを必須にする」という公開情報向けの規律は機能しません。
+`site.config.js` の `authoring.verify.mode` を `internal` にすると、
 **渡した情報源が正**になります。出典は情報源内の位置(ファイルパス+見出し)で記録し、
-情報源に書いていないことは書かせません。社内教材で嘘の仕様を教えるほうが実害が大きいためです。
+情報源に書いていないことは書かせません。読者が限られている教材ほど、
+書かれた仕様が唯一の参照先になるので、推測で埋める害が大きいためです。
 
-認証も選べます。`auth.provider: 'none'` なら Firebase を一切読み込まず、社内ネットワークに
-そのまま置けます。Google Workspace を使っているなら `auth.mode: 'domain'` でドメイン単位の許可に。
+配信も選べます。`auth.provider: 'none'` なら Firebase を一切読み込まないので、
+閉じたネットワークにそのまま置けます。Google Workspace を使っているなら
+`auth.mode: 'domain'` でドメイン単位の許可に。
 
 ## セットアップ
 
@@ -79,9 +82,9 @@ Firebase Hosting へ載せる、ログインで保護する、音声を生成す
 
 ## ライセンスと保守
 
-Apache License 2.0。商用利用・社内利用・改変、いずれも自由です。
+Apache License 2.0（[LICENSE](LICENSE)）。同梱物の扱いは [NOTICE](NOTICE) を参照してください。
 
-**作者が個人として best-effort で保守します。** Issue や Pull Request は歓迎しますが、
-応答や修正を約束するものではありません。業務での採用を検討される場合はその前提でご判断ください。
+個人プロジェクトとして開発・保守しています。Issue や Pull Request は歓迎します。
+対応できる範囲は作者の余力次第です。
 
 作者: [@mizkun](https://github.com/mizkun)

@@ -21,7 +21,7 @@ assert.deepStrictEqual(parseSpec('B:x'), [{ unit: 'B', level: null }]);
 assert.strictEqual(buildSpec([{ unit: 'B', level: null }]), 'B:1'); // 出力は常にlevel明示
 
 // デモ差し込みの往復(位置も保つ)
-const withDemo = [{ unit: 'B', level: 1 }, { demo: 'RAGの社内検索デモ' }, { unit: 'D', level: 1 }];
+const withDemo = [{ unit: 'B', level: 1 }, { demo: 'デモの見出し' }, { unit: 'D', level: 1 }];
 assert.deepStrictEqual(parseSpec(buildSpec(withDemo)), withDemo);
 assert.ok(buildSpec(withDemo).split(',')[1].charAt(0) === '~');
 

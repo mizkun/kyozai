@@ -70,7 +70,7 @@
 
   // バックエンドなしモード: ログインを要求せず、全機能をローカルで使わせる。
   // 進捗もプリセットも localStorage に残る(learner.js / deck-store.js が
-  // Firestore不在で素通りする作り)。社内ネットワーク限定の設置や試用向け
+  // Firestore不在で素通りする作り)。閉じたネットワークでの設置や試用向け
   if (CFG.provider === 'none') { announce(null, 'owner'); return; }
 
   var cachedRole = REQUIRE === 'member' ? readRoleCache() : null;
@@ -398,29 +398,19 @@
     // PC=横長スライド、モバイル=縦型(CSSで切替)。ナレーションは実音声(out/audio/F/)を再生し、
     // 曲が終わると次のスライドへ自動送り。取得できない間はテキスト抜粋のフォールバック
     var LP_SLIDE_IDS = LP.slideIds || [];
-    var fallbackSlides = [
-      {
-        title: '「検索」ではなく「知識の再構成」',
-        lines: ['検索は、該当データを取り出す工程', '生成は、学習した重みから続きを再構成する工程'],
-        point: '「無い」と言えず埋めてしまう — これがハルシネーションの正体',
-      },
-      {
-        title: '誤解①: Excelと同じ道具だと思っている',
-        lines: ['Excelは決定的 — 100回やっても同じ答え', '生成AIは確率的 — 毎回すこし違う答え'],
-        point: '「間違えない道具」ではなく「検算を前提に使う道具」と捉える',
-      },
-      {
-        title: 'なぜ「嘘」は減ってきたのか',
-        lines: ['ウェブで調べてから答える段階が加わった', '社内資料を取りに行き、出典を示すようになった'],
-        point: 'それでも最後の砦は使い手 — 出典を確認する癖はなくならない',
-      },
-    ];
+    // 実データが取れないときのテキスト抜粋。site.config.js の landing.fallbackSlides が正
+    var fallbackSlides = LP.fallbackSlides || [];
     var realSlides = null;
     var slideIndex = 0;
     var watchWrap = document.getElementById('auth-watch-wrap');
     var narAudio = document.getElementById('auth-nar-audio');
     var narPlaying = false;
     function currentSlides() { return realSlides || fallbackSlides; }
+    // 実データもフォールバックも無ければ授業デモの枠ごと隠す
+    if (!LP_SLIDE_IDS.length && !fallbackSlides.length) {
+      var fmtWatch = watchWrap && watchWrap.closest && watchWrap.closest('.fmt-watch');
+      if (fmtWatch) fmtWatch.style.display = 'none';
+    }
     function buildRealSlides() {
       var all = (window.DECK && window.DECK.slides && window.DECK.slides.F) || [];
       var out = [];

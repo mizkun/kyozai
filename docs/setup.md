@@ -76,7 +76,8 @@ node tools/maintenance.js --touch A,B --changed A   # 監修したら記録す�
 出典の時点を偽ることになります。`tools/maintenance.js --touch` が「監修した事実」を
 `lastAudited` に、「本文を変えた事実」を `lastChanged` に分けて記録するのはこのためです。
 
-社内ドキュメントを情報源にする場合は `site.config.js` の `authoring` を設定します。
+公開されていない資料(仕様書・議事録・Wiki・コードベース)を情報源にする場合は
+`site.config.js` の `authoring` を設定します。
 `verify.mode: 'internal'` にすると、渡した情報源が正になり、外部での裏取りを求めません。
 
 ## 5. 音声をつける(任意)
@@ -122,14 +123,22 @@ Firestore の `users/{uid}.role` で `owner` / `trainer` / `member` / `pending` 
 初回ログインは `pending` で登録され、閲覧できません。ロールの付与はコンソールか Admin SDK から。
 `node tools/gen-config.js` が `firestore.rules` のオーナー欄を設定から書き換えます。
 
-**社内ドメインで許可する**
+**組織のドメインで許可する**
 
 ```js
 auth: { provider: 'firebase', mode: 'domain', domains: ['example.co.jp'], ... }
 ```
 
-Google Workspace のアカウントなら、そのドメインの全員が `member` として入れます。
-承認待ちを踏ませません。
+許可したドメインのアカウントなら、承認待ちを踏まずに `member` として入れます。
+
+判定はサーバ(`functions/authorize.js`)が行い、次の3つをすべて満たす場合のみ通します。
+メールアドレスの文字列だけでは所属の根拠にならないためです。
+
+1. Googleでサインインしている（パスワード登録で他組織のドメインを名乗れないように）
+2. メールが検証済み
+3. ドメインが `domains` と完全一致（サブドメインや後方一致は通しません）
+
+`domains` が空のときは誰も通しません。判定の全ケースは `tests/authorize.test.js` にあります。
 
 **配信そのものを守る**
 

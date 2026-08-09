@@ -58,6 +58,10 @@ var SITE = {
     slideIds: ['F-1', 'F-2', 'F-5'],  // LPで実際に動かすスライド
     slideUnit: 'F',
     textbookUnit: 'D',                 // 深さスライダーのデモに使う教科書
+    // スライドが取れないときのテキスト抜粋。空配列なら授業デモの枠ごと出さない
+    fallbackSlides: [],
+    // ログイン前に配信を許すファイル(コンテンツ/音声ルートからの相対パス)
+    publicPaths: [],
   },
 
   /* ---- 認証 ----
@@ -65,7 +69,7 @@ var SITE = {
                             Firebase SDK を1バイトも読み込まない(既定・まずはこれで動く)
                'firebase' = Googleログイン + Firestoreロール
      mode:     'allowlist' = Firestore users/{uid}.role で個別に許可
-               'domain'    = Google Workspace のドメイン(hdクレーム)で許可。社内利用向け
+               'domain'    = 組織のGoogle Workspaceドメインで一括許可
                'open'      = ログインだけ求めてロールは見ない
      owners は firestore.rules と functions にも波及する(tools/gen-config.js が生成) */
   auth: {
@@ -81,12 +85,12 @@ var SITE = {
      制作スキル(skills/)と保守ツールが読む。
      verify.mode:
        'public'   … 公開情報が対象。新しい主張には一次ソースURLを必須にする
-       'internal' … 社内情報が対象。渡した情報源が正で、外部での裏取りは求めない。
+       'internal' … 公開されていない資料が対象。渡した情報源が正で、外部での裏取りは求めない。
                     出典は情報源内の位置(ファイルパス+見出し)。情報源に無いことは書かせない
-       'mixed'    … 社内仕様は internal、業界文脈は public。出典表記で区別する */
+       'mixed'    … 固有の仕様は internal、一般的な文脈は public。出典表記で区別する */
   authoring: {
-    subject: '',                       // 例: '自社プロダクトXの使い方'
-    audience: '',                      // 例: '社内の非エンジニア'
+    subject: '',                       // 例: 'プロダクトXの使い方'
+    audience: '',                      // 例: '非エンジニアの利用者'
     verify: { mode: 'public' },
     sources: [],                       // 例: [{ id:'prd', type:'repo', path:'../product', include:['docs/**'] }]
     watch: [],                         // 更新時に教材をGrepする固有名詞
